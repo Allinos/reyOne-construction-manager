@@ -3,7 +3,7 @@ import Modal from '../../components/Modal';
 import SearchSelect from '../../components/SearchSelect';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { errorMessage } from '../../lib/api';
+import api, { errorMessage } from '../../lib/api';
 import {
   getTemplate, previewDocument, createDocument, updateDocument, getDocument,
   listProjectsForDocs, getProjectForDocs, listClientsForDocs, getClientForDocs, listVendorsForDocs, getVendorForDocs,
@@ -117,6 +117,11 @@ export default function DocumentFormModal({ open, templateKey, docId, copyFrom, 
   const [vendors, setVendors] = useState([]);
   const [saving, setSaving] = useState(false);
   const [previewing, setPreviewing] = useState(false);
+  const [designs, setDesigns] = useState([]);
+  useEffect(() => {
+    if (!open || designs.length) return;
+    api.get('/documents/designs').then((r) => setDesigns(r.data.data?.designs || [])).catch(() => {});
+  }, [open, designs.length]);
 
   // Load the template (and, in edit mode, the existing document).
   useEffect(() => {
@@ -308,10 +313,17 @@ export default function DocumentFormModal({ open, templateKey, docId, copyFrom, 
     >
       {tpl && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="label">Document title</label>
               <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">Layout</label>
+              <select className="input" value={values._design || ''} onChange={(e) => setValues((prev) => { const next = { ...prev }; if (e.target.value) next._design = e.target.value; else delete next._design; return next; })}>
+                <option value="">Company default</option>
+                {designs.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
+              </select>
             </div>
             <div>
               <label className="label">Client (auto-fills)</label>

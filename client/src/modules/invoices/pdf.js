@@ -1,6 +1,7 @@
 // Frontend-only PDF generation: builds a professional, self-contained HTML
 // document and opens the browser print dialog (Save as PDF). No backend call.
 import { formatDate } from '../../lib/format';
+import api from '../../lib/api';
 
 function money(v, currency = 'INR') {
   const n = Number(v || 0);
@@ -15,7 +16,9 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-export function documentHtml(doc, config = {}, currency = 'INR') {
+export function documentHtml(doc, config = {}, currency = 'INR', colors = {}) {
+  const P = /^#[0-9a-f]{6}$/i.test(colors.primaryColor || '') ? colors.primaryColor : '#CC6E02';
+  const H = /^#[0-9a-f]{6}$/i.test(colors.headingColor || '') ? colors.headingColor : '#4A2700';
   const isInvoice = doc.type === 'INVOICE';
   const isGst = doc.template === 'gst';
   const title = isInvoice ? (isGst ? 'TAX INVOICE' : 'INVOICE') : 'QUOTATION';
@@ -82,24 +85,24 @@ export function documentHtml(doc, config = {}, currency = 'INR') {
   * { box-sizing: border-box; }
   body { font-family: 'Segoe UI', Arial, sans-serif; color: #1f2937; margin: 0; padding: 32px; font-size: 13px; }
   .doc { max-width: 800px; margin: 0 auto; }
-  .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #F97316; padding-bottom: 16px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid ${P}; padding-bottom: 16px; }
   .brand { display: flex; gap: 14px; align-items: center; }
   .brand img { max-height: 64px; max-width: 160px; object-fit: contain; }
-  .company-name { font-size: 20px; font-weight: 700; color: #0f172a; }
+  .company-name { font-size: 20px; font-weight: 700; color: ${H}; }
   .muted { color: #6b7280; font-size: 12px; line-height: 1.5; }
   .title { text-align: right; }
-  .title h1 { margin: 0; font-size: 28px; letter-spacing: 2px; color: #F97316; }
+  .title h1 { margin: 0; font-size: 28px; letter-spacing: 2px; color: ${P}; }
   .meta { margin-top: 6px; font-size: 12px; color: #374151; }
   .grid2 { display: flex; justify-content: space-between; gap: 24px; margin: 24px 0; }
   .box h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-  thead th { background: #FFF7ED; color: #9a3412; text-align: left; padding: 9px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  thead th { background: ${P}14; color: ${H}; text-align: left; padding: 9px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
   tbody td { padding: 9px 10px; border-bottom: 1px solid #f1f5f9; }
   .r { text-align: right; }
   .hsn { font-size: 10px; color: #9ca3af; }
   .totals { margin-left: auto; width: 280px; margin-top: 12px; }
   .totals div { display: flex; justify-content: space-between; padding: 5px 0; }
-  .totals .grand { border-top: 2px solid #F97316; margin-top: 6px; padding-top: 8px; font-size: 16px; font-weight: 700; color: #0f172a; }
+  .totals .grand { border-top: 2px solid ${P}; margin-top: 6px; padding-top: 8px; font-size: 16px; font-weight: 700; color: ${H}; }
   .foot { display: flex; justify-content: space-between; gap: 24px; margin-top: 32px; }
   .foot .box { flex: 1; }
   .bank div { font-size: 12px; padding: 1px 0; }
@@ -175,6 +178,12 @@ export function generateDocumentPdf(doc, config, currency) {
     alert('Please allow pop-ups to generate the PDF.');
     return;
   }
-  w.document.write(documentHtml(doc, config, currency));
-  w.document.close();
+  // Window first (pop-up blockers), then the company's document colours.
+  api.get('/settings/documents')
+    .then((r) => r.data.data?.branding || {})
+    .catch(() => ({}))
+    .then((b) => {
+      w.document.write(documentHtml(doc, config, currency, b));
+      w.document.close();
+    });
 }

@@ -27,9 +27,18 @@ const updateDocumentSchema = z
   })
   .refine((d) => Object.keys(d).length > 0, { message: 'No fields to update' });
 
+const designSchema = z.object({
+  design: z.string().max(20).optional(),
+  primaryColor: z.string().max(9).optional(),
+  headingColor: z.string().max(9).optional(),
+  font: z.string().max(20).optional(),
+});
+
 const previewSchema = z.object({
   templateKey: z.string().min(1).max(60),
   data: dataSchema.optional(),
+  // Unsaved design choices (Settings → Document design live preview).
+  design: designSchema.optional(),
 });
 
 const listQuery = z.object({

@@ -533,6 +533,7 @@ model Workforce {
   workerType String         @default("LABOUR") // LABOUR | CONTRACTOR | SUBCONTRACTOR
   firmName  String? // contractor's company / team name
   siteProjectId Int? // site currently working at (default for attendance)
+  trackAttendance Boolean @default(true) // false = not on the daily attendance sheet (e.g. paid per job)
   joiningDate DateTime?     @db.Date
   phone     String?
   address   String?         @db.Text

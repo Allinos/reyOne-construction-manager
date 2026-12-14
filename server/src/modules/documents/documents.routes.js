@@ -18,6 +18,7 @@ function registerRoutes(router) {
   router.use(authenticate);
 
   // Template library (static paths before "/:id").
+  router.get('/designs', authorize('documents.read'), asyncHandler(controller.designs));
   router.get('/templates', authorize('documents.read'), asyncHandler(controller.catalog));
   router.get('/templates/:key', authorize('documents.read'), validate({ params: keyParam }), asyncHandler(controller.template));
 

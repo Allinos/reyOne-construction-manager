@@ -4,6 +4,10 @@ const service = require('./documents.service');
 const { ok, created } = require('../../core/http/response');
 
 const documentsController = {
+  designs(req, res) {
+    return ok(res, service.designs());
+  },
+
   async catalog(req, res) {
     return ok(res, service.catalog());
   },
@@ -30,7 +34,7 @@ const documentsController = {
     return ok(res, await service.render(req.params.id));
   },
   async preview(req, res) {
-    return ok(res, await service.preview(req.body.templateKey, req.body.data));
+    return ok(res, await service.preview(req.body.templateKey, req.body.data, req.body.design));
   },
 };
 

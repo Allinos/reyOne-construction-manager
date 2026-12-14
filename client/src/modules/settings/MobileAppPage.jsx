@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { errorMessage } from '../../lib/api';
+import api, { unwrap, errorMessage } from '../../lib/api';
 import { Card, Alert, Spinner } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { listModules, toggleModule } from '../modulemanager/api';
@@ -25,6 +25,53 @@ export function makeConnectionCode(url, name) {
   const json = JSON.stringify({ u: url, n: name || '' });
   const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `RY1-${b64}`;
+}
+
+// Push notifications (Firebase Cloud Messaging): status, setup steps and a test.
+function PushCard() {
+  const toast = useToast();
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => unwrap(api.get('/notifications/push-status')).then(setSt).catch(() => setSt(false)), []);
+  useEffect(() => { load(); }, [load]);
+  const test = async () => {
+    setBusy(true);
+    try {
+      const r = await unwrap(api.post('/notifications/push-test'));
+      if (r.sent > 0) toast.success(`Test sent to ${r.sent} phone${r.sent > 1 ? 's' : ''}`);
+      else toast.error(r.configured ? 'No phone received it. Sign in to the app on your phone first.' : 'Firebase is not set up on the server yet.');
+    } catch (err) { toast.error(errorMessage(err)); } finally { setBusy(false); load(); }
+  };
+  if (st === false) return null;
+  const ready = st?.configured;
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100">
+            Push notifications
+            {st && <span className={`badge ${ready ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{ready ? 'Firebase connected' : 'Not set up'}</span>}
+          </h3>
+          <p className="mt-0.5 max-w-2xl text-xs text-slate-500">Everything that raises a notification here — task assigned, query raised or answered, material request, inspection issue, approvals and reminders — also pops up on the person&apos;s phone, and tapping it opens the item in the app.</p>
+        </div>
+        <button type="button" className="btn-secondary" disabled={busy || !st} onClick={test}>{busy ? <Spinner className="h-4 w-4" /> : <><Icon name="bell" className="h-4 w-4" /> Send test to my phone</>}</button>
+      </div>
+      {st && (
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+          {[['Your phones', st.myDevices], ['People with the app', st.usersWithDevices], ['Phones registered', st.totalDevices]].map(([k, v]) => (
+            <div key={k} className="rounded-xl bg-slate-50 py-2 dark:bg-slate-900/40"><p className="text-lg font-semibold text-slate-800 dark:text-slate-100">{v}</p><p className="text-[11px] text-slate-500">{k}</p></div>
+          ))}
+        </div>
+      )}
+      {st && !ready && (
+        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+          <li>In the Firebase console, open the project used by the reyOne Site app → Project settings → <b>Service accounts</b> → Generate new private key.</li>
+          <li>On this server, set <code className="rounded bg-slate-100 px-1 text-xs dark:bg-slate-700">FCM_SERVICE_ACCOUNT=/path/to/key.json</code> in the API&apos;s <code className="rounded bg-slate-100 px-1 text-xs dark:bg-slate-700">.env</code> and restart it.</li>
+          <li>Sign in on the phone app, then press <b>Send test to my phone</b>.</li>
+        </ol>
+      )}
+    </Card>
+  );
 }
 
 export default function MobileAppPage() {
@@ -130,6 +177,7 @@ export default function MobileAppPage() {
               </ol>
             </Card>
           </div>
+          <PushCard />
           <Card>
             <h3 className="font-semibold text-slate-800 dark:text-slate-100">Available in the app</h3>
             <p className="mt-0.5 text-xs text-slate-500">The app shows only modules enabled for this company, and each person only sees what their role allows.</p>

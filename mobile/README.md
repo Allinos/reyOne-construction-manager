@@ -8,12 +8,13 @@ enabled for your company *and* allowed for the signed-in user's role.
 
 | Area | On the phone |
 |---|---|
-| Attendance | Daily sheet for employees and labour — big P / H / A / L buttons, site tag, "all present", save |
+| Attendance | Daily sheet for employees and labour — big P / H / A / L buttons; pick a site to see only the people posted there; labour with "Take daily attendance" off are not listed |
 | Projects | Assigned projects with progress; tick tasks off (moves progress); raise and approve requests |
 | Site Inspection | Start from checklist templates, Pass / Fail / N/A, camera photos, record & assign issues, close |
 | My Issues | Issues assigned to you — start, mark resolved (inspector is notified to verify) |
 | Materials | Raise material requests, approve/reject (approvers), record site consumption |
 | Queries | Raise, assign, reply in a thread, attach photos, mark resolved |
+| Dashboard | Owners/admins (company-wide roles): money this month, client dues, attendance today, active projects, handovers and payments due — view only |
 | Notifications | In-app list (tap opens the related item) + push notifications when Firebase is set up |
 
 ## Activation (per company)
@@ -55,14 +56,19 @@ To enable push:
 
 1. Create a Firebase project, add an Android app (`com.reyone.reyone_mobile`)
    and/or iOS app; place `google-services.json` in `android/app/` and
-   `GoogleService-Info.plist` in `ios/Runner/` (and apply the
-   `com.google.gms.google-services` Gradle plugin per the FlutterFire docs).
+   `GoogleService-Info.plist` in `ios/Runner/`. The Android build applies the
+   Google Services Gradle plugin automatically when `google-services.json`
+   is present. Use one Firebase project for the app; every company server
+   uses a service-account key from that same project.
 2. On the server, create a Firebase service-account key and set **one** of:
    - `FCM_SERVICE_ACCOUNT=/path/to/service-account.json`
    - `FCM_SERVICE_ACCOUNT_JSON='{"project_id": ...}'`
 3. Restart the API. Devices register their token after sign-in; every in-app
    notification (approvals, queries, issues, material requests, reminders) is
-   also pushed to the user's phones.
+   also pushed to the user's phones. While the app is open a banner appears
+   with an **Open** button; tapping a push opens the related screen.
+4. Check it on the web: *Settings → Mobile app → Push notifications* shows
+   the status and has **Send test to my phone**.
 
 ## Structure
 

@@ -1,5 +1,7 @@
 'use strict';
 
+const { resolveDesign, designCss } = require('./documentDesign');
+
 /**
  * Print-ready HTML renderer for document templates.
  *
@@ -197,9 +199,10 @@ function bankBlock(b) {
  * @param {object} template
  * @param {object} data      filled field values
  * @param {object} company   { name, address, phone, email, logoUrl, currency }
- * @param {object} branding  { gstin, pan, stateName, bankName, accountHolder, accountNumber, ifsc, branch, upiId, signatureUrl, footer }
+ * @param {object} branding  { design, primaryColor, headingColor, font, gstin, pan, stateName, bankName, accountHolder, accountNumber, ifsc, branch, upiId, signatureUrl, footer }
  */
 function renderDocument(template, data = {}, company = {}, branding = {}) {
+  const design = resolveDesign(branding, data._design);
   const currency = company.currency || 'INR';
   const map = {};
   const itemFields = template.fields.filter((f) => f.type === 'items');
@@ -278,52 +281,8 @@ function renderDocument(template, data = {}, company = {}, branding = {}) {
   const docTitle = template.printTitle || template.name;
 
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(docTitle)}${data.reference ? ` · ${esc(data.reference)}` : ''}</title>
-<style>
-  *{box-sizing:border-box}
-  body{font-family:'Segoe UI',Arial,sans-serif;color:#1f2937;margin:0;padding:32px;font-size:12.5px;line-height:1.55}
-  .doc{max-width:820px;margin:0 auto}
-  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:3px solid #CC6E02;padding-bottom:14px}
-  .brand{display:flex;gap:14px;align-items:center}
-  .brand img{max-height:64px;max-width:170px;object-fit:contain}
-  .cname{font-size:19px;font-weight:700;color:#4A2700}
-  .muted{color:#6b7280;font-size:11.5px;line-height:1.5}
-  .title-wrap{text-align:right;min-width:200px}
-  .title-wrap h1{margin:0;font-size:20px;letter-spacing:.8px;color:#CC6E02;text-transform:uppercase}
-  .title-wrap .copy{font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.6px}
-  .title-wrap .meta{margin-top:6px;font-size:12px;color:#374151}
-  h3{margin:16px 0 4px;color:#4A2700}
-  h4{margin:14px 0 4px;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:#9a4a00}
-  p{margin:5px 0}
-  ol.clauses{padding-left:18px;margin:6px 0}ol.clauses li{margin:6px 0}ol.clauses li b{color:#4A2700}
-  .parties{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
-  .box{border:1px solid #eadfc8;border-radius:6px;padding:9px 11px}
-  .box h4{margin-top:0}
-  table.items{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px}
-  table.items th{background:#FBF1DA;color:#4A2700;text-align:left;padding:6px 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;border:1px solid #eadfc8}
-  table.items td{padding:6px 8px;border:1px solid #eee5d3;vertical-align:top}
-  table.items tfoot td{font-weight:700;background:#fdf8ee}
-  .r{text-align:right;white-space:nowrap}.c{text-align:center}
-  .totals{margin-left:auto;width:330px;margin-top:8px}
-  .totals div{display:flex;justify-content:space-between;padding:3px 0}
-  .totals .sub{border-top:1px dashed #d6c7a8;margin-top:3px;padding-top:5px;font-weight:600}
-  .totals .grand{border-top:2px solid #CC6E02;margin-top:6px;padding-top:7px;font-size:15px;font-weight:700;color:#4A2700}
-  .words{margin:8px 0 0;font-size:12px}
-  table.kv{border-collapse:collapse;margin:8px 0;width:100%}
-  table.kv td{padding:4px 6px;border-bottom:1px solid #f3ede0;vertical-align:top}
-  table.kv td:first-child{color:#6b7280;width:42%}
-  .note,.terms{margin-top:14px;font-size:11.5px;color:#374151}
-  .terms{border-top:1px solid #eee5d3;padding-top:8px}
-  .bank{margin-top:14px;max-width:420px}
-  .freeform{white-space:pre-wrap;margin-top:12px}
-  .declare{margin-top:12px;font-size:11px;color:#4b5563;border:1px dashed #d6c7a8;padding:6px 9px;border-radius:5px}
-  .sigs{display:flex;justify-content:space-between;gap:28px;margin-top:52px}
-  .sig{flex:1;text-align:center}
-  .sig img{max-height:56px;margin-bottom:2px}
-  .sigline{border-top:1px solid #9ca3af;padding-top:5px;font-size:11.5px;color:#374151;margin-top:34px}
-  .foot{margin-top:24px;border-top:1px solid #eee5d3;padding-top:7px;text-align:center;color:#9ca3af;font-size:10.5px}
-  @media print{body{padding:0}.doc{max-width:none}}
-</style></head>
-<body>
+<style>${designCss(design)}</style></head>
+<body class="d-${design.design}">
   <div class="doc">
     <div class="top">
       <div class="brand">

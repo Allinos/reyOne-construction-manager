@@ -11,6 +11,7 @@ const createWorkforceSchema = z.object({
   workerType: z.enum(['LABOUR', 'CONTRACTOR', 'SUBCONTRACTOR']).optional(),
   firmName: z.string().max(150).optional().nullable(),
   siteProjectId: z.coerce.number().int().positive().optional().nullable(),
+  trackAttendance: z.boolean().optional(),
   joiningDate: z.coerce.date().optional().nullable(),
   address: z.string().max(1000).optional(),
   notes: z.string().max(2000).optional(),
@@ -25,6 +26,7 @@ const updateWorkforceSchema = z
     workerType: z.enum(['LABOUR', 'CONTRACTOR', 'SUBCONTRACTOR']).optional(),
     firmName: z.string().max(150).nullable().optional(),
     siteProjectId: z.coerce.number().int().positive().nullable().optional(),
+    trackAttendance: z.boolean().optional(),
     joiningDate: z.coerce.date().nullable().optional(),
     address: z.string().max(1000).nullable().optional(),
     notes: z.string().max(2000).nullable().optional(),
@@ -40,6 +42,7 @@ const listQuery = z.object({
   status: statusEnum.optional(),
   workerType: z.enum(['LABOUR', 'CONTRACTOR', 'SUBCONTRACTOR']).optional(),
   siteProjectId: z.coerce.number().int().positive().optional(),
+  trackAttendance: z.enum(['true', 'false']).optional(),
   sortBy: z.enum(['name', 'category', 'status', 'createdAt']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
 });

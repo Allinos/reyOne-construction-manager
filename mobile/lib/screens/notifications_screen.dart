@@ -9,25 +9,26 @@ import 'materials_screen.dart';
 import 'projects_screen.dart';
 import 'queries_screen.dart';
 
+/// The screen a notification (in-app or push) opens, or null.
+Widget? notificationTarget(Map n) {
+  final id = int.tryParse('${n['entityId']}');
+  final s = Session.I;
+  switch (n['entityType']) {
+    case 'project':
+      return id != null && s.on('projects') ? ProjectDetailScreen(id: id) : null;
+    case 'query':
+      return id != null && s.on('queries') ? QueryDetailScreen(id: id) : null;
+    case 'inspection':
+      if (!s.on('inspections')) return null;
+      return s.can('inspections.read') && id != null ? InspectionDetailScreen(id: id) : const MyIssuesScreen();
+    case 'material_request':
+      return s.on('materials') ? const MaterialsScreen() : null;
+  }
+  return null;
+}
+
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
-
-  Widget? _target(Map n) {
-    final id = int.tryParse('${n['entityId']}');
-    final s = Session.I;
-    switch (n['entityType']) {
-      case 'project':
-        return id != null && s.on('projects') ? ProjectDetailScreen(id: id) : null;
-      case 'query':
-        return id != null && s.on('queries') ? QueryDetailScreen(id: id) : null;
-      case 'inspection':
-        if (!s.on('inspections')) return null;
-        return s.can('inspections.read') && id != null ? InspectionDetailScreen(id: id) : const MyIssuesScreen();
-      case 'material_request':
-        return s.on('materials') ? const MaterialsScreen() : null;
-    }
-    return null;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +54,7 @@ class NotificationsScreen extends StatelessWidget {
                     isThreeLine: true,
                     onTap: () async {
                       if (unread) Api.I.patch('/notifications/${n['id']}/read', const {});
-                      final t = _target(n);
+                      final t = notificationTarget(n);
                       if (t != null) await Navigator.push(context, MaterialPageRoute(builder: (_) => t));
                       reload();
                     },

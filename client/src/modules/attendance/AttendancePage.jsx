@@ -45,11 +45,11 @@ function DailySheet() {
     setEdits({});
     setError('');
     try {
-      setData(await getDay({ date, ...(type ? { type } : {}) }));
+      setData(await getDay({ date, ...(type ? { type } : {}), ...(projectId ? { projectId } : {}) }));
     } catch (err) {
       setError(errorMessage(err));
     }
-  }, [date, type]);
+  }, [date, type, projectId]);
   useEffect(() => { load(); }, [load]);
 
   const rows = useMemo(() => {
@@ -131,9 +131,9 @@ function DailySheet() {
             </Select>
           </div>
           <div>
-            <label className="label">Site (saved with marks)</label>
+            <label className="label">Site</label>
             <Select className="input w-auto max-w-[14rem]" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-              <option value="">— None —</option>
+              <option value="">All sites</option>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </Select>
           </div>
@@ -145,6 +145,7 @@ function DailySheet() {
           ))}
           <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">Unmarked: {counts.unmarked}</span>
           {data?.counts?.late > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800">Late: {data.counts.late}</span>}
+          <span className="text-slate-400" title="Turn it on or off per worker in Workforce → Edit">Labour with “Take daily attendance” off are not listed</span>
           {data?.weeklyOff && <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-blue-700">Weekly off</span>}
           {canMark && (
             <span className="ml-auto flex gap-2">
@@ -160,7 +161,7 @@ function DailySheet() {
         {!data ? (
           <div className="flex justify-center p-10"><Spinner /></div>
         ) : rows.length === 0 ? (
-          <div className="p-6"><EmptyState title="No people found" hint="Add employees in User Manager or labour in Workforce." /></div>
+          <div className="p-6"><EmptyState title="No people found" hint={projectId ? 'No one is posted to this site. Set a worker\'s “Current site” in Workforce.' : 'Add employees in User Manager or labour in Workforce.'} /></div>
         ) : (
           <ul className="divide-y divide-cream-200 dark:divide-slate-700">
             {rows.map((r) => (

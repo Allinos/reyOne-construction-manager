@@ -5,9 +5,11 @@ import 'core/session.dart';
 import 'core/theme.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/notifications_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  Push.resolveTarget = notificationTarget;
   Session.I.restore();
   runApp(const ReyOneApp());
 }
@@ -19,6 +21,8 @@ class ReyOneApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'reyOne Site',
+      navigatorKey: Push.navigatorKey,
+      scaffoldMessengerKey: Push.messengerKey,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),

@@ -20,6 +20,7 @@ const workforceService = {
     if (query.workerType === 'CONTRACTOR') where.workerType = { in: ['CONTRACTOR', 'SUBCONTRACTOR'] };
     else if (query.workerType) where.workerType = query.workerType;
     if (query.siteProjectId) where.siteProjectId = query.siteProjectId;
+    if (query.trackAttendance) where.trackAttendance = query.trackAttendance === 'true';
     if (query.search) {
       where.OR = [{ name: { contains: query.search } }, { phone: { contains: query.search } }, { firmName: { contains: query.search } }];
     }

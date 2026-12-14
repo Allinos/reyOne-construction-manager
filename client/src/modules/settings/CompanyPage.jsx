@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { getCompany, updateCompany, updateSetting } from './api';
+import { getCompany, updateCompany } from './api';
 import api, { unwrap } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../lib/api';
 import { Card, Spinner, Alert } from '../../components/ui';
+import DocumentDesignCard, { saveBranding } from './DocumentDesignCard';
 
 const fields = [
   { key: 'name', label: 'Company name', required: true },
@@ -45,7 +46,7 @@ function TaxBankCard() {
       if (value.pan) value.pan = value.pan.toUpperCase();
       if (value.ifsc) value.ifsc = value.ifsc.toUpperCase();
       if (value.gstin && !/^[0-9]{2}[A-Z0-9]{13}$/.test(value.gstin)) { toast.error('GSTIN should be 15 characters, starting with the 2-digit state code'); setSaving(false); return; }
-      await updateSetting('documents', 'branding', value);
+      await saveBranding(value);
       toast.success('Tax & bank details saved — they now print on your documents');
     } catch (err) { toast.error(errorMessage(err)); } finally { setSaving(false); }
   };
@@ -71,7 +72,8 @@ function TaxBankCard() {
 }
 
 export default function CompanyPage() {
-  const { reloadBootstrap } = useAuth();
+  const { reloadBootstrap, can, bootstrap } = useAuth();
+  const enabled = (bootstrap?.modules || []).some((m) => m.key === 'documents');
   const toast = useToast();
   const [form, setForm] = useState(null);
   const [state, setState] = useState({ saving: false, error: '', saved: false });
@@ -101,6 +103,7 @@ export default function CompanyPage() {
   };
 
   return (
+    <div className="max-w-6xl">
     <form onSubmit={save} className="max-w-3xl">
       {state.error && <Alert>{state.error}</Alert>}
       <Card>
@@ -130,5 +133,7 @@ export default function CompanyPage() {
       </Card>
       <TaxBankCard />
     </form>
+    {can('documents.read') && enabled ? <DocumentDesignCard /> : null}
+    </div>
   );
 }

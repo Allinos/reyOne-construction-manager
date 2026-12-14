@@ -11,7 +11,8 @@ const TYPES = ['USER', 'WORKFORCE'];
 const keyOf = (type, id) => `${type}:${id}`;
 
 // All active people, optionally one type. Light rows for pickers/sheets.
-async function listPeople({ type } = {}) {
+// forAttendance: only labour marked "Take daily attendance".
+async function listPeople({ type, forAttendance = false } = {}) {
   const [users, workforce] = await Promise.all([
     !type || type === 'USER'
       ? prisma.user.findMany({
@@ -22,8 +23,8 @@ async function listPeople({ type } = {}) {
       : [],
     !type || type === 'WORKFORCE'
       ? prisma.workforce.findMany({
-          where: { deletedAt: null, status: 'ACTIVE' },
-          select: { id: true, name: true, category: true, phone: true },
+          where: { deletedAt: null, status: 'ACTIVE', ...(forAttendance ? { trackAttendance: true } : {}) },
+          select: { id: true, name: true, category: true, phone: true, siteProjectId: true, workerType: true },
           orderBy: { name: 'asc' },
         })
       : [],
@@ -35,7 +36,7 @@ async function listPeople({ type } = {}) {
     })),
     ...workforce.map((w) => ({
       personType: 'WORKFORCE', personId: w.id, key: keyOf('WORKFORCE', w.id), name: w.name,
-      group: 'Workforce', detail: w.category || '', phone: w.phone,
+      group: 'Workforce', detail: w.category || '', phone: w.phone, siteProjectId: w.siteProjectId, workerType: w.workerType,
     })),
   ];
 }

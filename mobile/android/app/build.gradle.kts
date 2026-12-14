@@ -4,6 +4,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Push notifications: drop the Firebase console's google-services.json into
+// android/app/ and this applies the plugin. Without it the app still builds
+// and shows notifications in-app only.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.reyone.reyone_mobile"
     compileSdk = flutter.compileSdkVersion

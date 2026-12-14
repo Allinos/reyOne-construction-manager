@@ -44,7 +44,7 @@ const attendanceService = {
   monthRange,
 
   people(query) {
-    return listPeople({ type: query.type });
+    return listPeople({ type: query.type, forAttendance: true });
   },
 
   // Everyone with their status for the day (blank when not marked yet).
@@ -52,7 +52,7 @@ const attendanceService = {
     const date = toDay(query.date);
     const r = await rules();
     const [people, records] = await Promise.all([
-      listPeople({ type: query.type }),
+      listPeople({ type: query.type, forAttendance: true }),
       prisma.attendanceRecord.findMany({ where: { date } }),
     ]);
     const byKey = new Map(records.map((r) => [keyOf(r.personType, r.personId), r]));
@@ -71,7 +71,12 @@ const attendanceService = {
         projectName: r?.projectId ? projects.get(r.projectId)?.name || null : null,
       };
     });
-    if (query.projectId) rows = rows.filter((r) => !r.status || r.projectId === Number(query.projectId));
+    // Site view: people marked at this site, plus unmarked employees and the
+    // labour posted to this site (or not posted anywhere yet).
+    if (query.projectId) {
+      const pid = Number(query.projectId);
+      rows = rows.filter((x) => (x.status ? x.projectId === pid : x.personType === 'USER' || !x.siteProjectId || x.siteProjectId === pid));
+    }
     const counts = STATUSES.reduce((acc, s) => ({ ...acc, [s]: rows.filter((r) => r.status === s).length }), {});
     counts.unmarked = rows.filter((x) => !x.status).length;
     counts.late = rows.filter((x) => x.late).length;
@@ -126,7 +131,7 @@ const attendanceService = {
       where: { date: range },
       select: { personType: true, personId: true, status: true, checkIn: true },
     });
-    const people = await listPeople({ type: query.type });
+    const people = await listPeople({ type: query.type, forAttendance: true });
     const agg = new Map();
     for (const r of records) {
       const k = keyOf(r.personType, r.personId);

@@ -44,7 +44,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       _error = null;
     });
     try {
-      final d = await Api.I.get('/attendance/day', query: {'date': isoDay(_date), 'type': _type}) as Map<String, dynamic>;
+      final d = await Api.I.get('/attendance/day', query: {
+        'date': isoDay(_date),
+        'type': _type,
+        if (_project != null) 'projectId': '${_project!['id']}',
+      }) as Map<String, dynamic>;
       setState(() {
         _rows = (d['rows'] as List).cast<Map<String, dynamic>>();
         _edits.clear();
@@ -140,9 +144,21 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               label: Text(_project == null ? 'Site' : '${_project!['name']}', overflow: TextOverflow.ellipsis),
               onPressed: () async {
                 final p = await pickProject(context);
-                if (p != null) setState(() => _project = p);
+                if (p != null) {
+                  setState(() => _project = p);
+                  _load(); // show only the people posted to this site
+                }
               },
             ),
+            if (_project != null)
+              IconButton(
+                tooltip: 'All sites',
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: () {
+                  setState(() => _project = null);
+                  _load();
+                },
+              ),
           ]),
         ),
         Padding(

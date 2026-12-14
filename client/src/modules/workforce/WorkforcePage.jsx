@@ -14,7 +14,7 @@ import Icon from '../../components/Icon';
 import ExpenseFormModal from '../finance/ExpenseFormModal';
 import { listProjects } from '../projects/api';
 
-const blank = { name: '', category: '', workerType: 'LABOUR', firmName: '', siteProjectId: '', joiningDate: '', phone: '', address: '', notes: '', status: 'ACTIVE' };
+const blank = { name: '', category: '', workerType: 'LABOUR', firmName: '', siteProjectId: '', trackAttendance: true, joiningDate: '', phone: '', address: '', notes: '', status: 'ACTIVE' };
 const TYPE = { LABOUR: 'Labour', CONTRACTOR: 'Labour contractor', SUBCONTRACTOR: 'Subcontractor' };
 const isContractor = (t) => t === 'CONTRACTOR' || t === 'SUBCONTRACTOR';
 const SORTS = [
@@ -30,6 +30,7 @@ function cleanBody(f) {
     workerType: f.workerType,
     firmName: isContractor(f.workerType) ? f.firmName?.trim() || null : null,
     siteProjectId: f.siteProjectId ? Number(f.siteProjectId) : null,
+    trackAttendance: f.trackAttendance !== false,
     joiningDate: f.joiningDate || null,
     phone: f.phone || null,
     address: f.address || null,
@@ -186,6 +187,7 @@ function WorkerDrawer({ member, onClose, onEdit, onChanged, projects }) {
           <div className="flex-1 space-y-5 overflow-y-auto p-5">
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div><p className="text-[11px] uppercase tracking-wide text-slate-400">Site</p><p className="font-medium">{data.member?.siteName || '—'}</p></div>
+              <div><p className="text-[11px] uppercase tracking-wide text-slate-400">Attendance</p><p className="font-medium">{member.trackAttendance === false ? 'Not taken' : 'Taken daily'}</p></div>
               <div><p className="text-[11px] uppercase tracking-wide text-slate-400">Joined</p><p className="font-medium">{member.joiningDate ? formatDate(member.joiningDate) : '—'}</p></div>
               {member.address && <div className="col-span-2"><p className="text-[11px] uppercase tracking-wide text-slate-400">Address</p><p>{member.address}</p></div>}
               {member.notes && <div className="col-span-2"><p className="text-[11px] uppercase tracking-wide text-slate-400">Notes</p><p className="whitespace-pre-wrap">{member.notes}</p></div>}
@@ -321,7 +323,7 @@ export default function WorkforcePage() {
   const colorFor = (name) => categories.find((c) => c.name === name)?.color || '#7D6E5C';
 
   const [type, setType] = useState('');
-  const [filters, setFilters] = useState({ search: '', category: '', status: 'ACTIVE', siteProjectId: '', sort: 'name:asc', page: 1 });
+  const [filters, setFilters] = useState({ search: '', category: '', status: 'ACTIVE', siteProjectId: '', trackAttendance: '', sort: 'name:asc', page: 1 });
   const [result, setResult] = useState({ items: [], meta: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -336,7 +338,7 @@ export default function WorkforcePage() {
     try {
       const [sortBy, order] = filters.sort.split(':');
       const params = { page: filters.page, sortBy, order };
-      for (const k of ['search', 'category', 'status', 'siteProjectId']) if (filters[k]) params[k] = filters[k];
+      for (const k of ['search', 'category', 'status', 'siteProjectId', 'trackAttendance']) if (filters[k]) params[k] = filters[k];
       if (type === 'COSTS') { setLoading(false); return; }
       if (type) params.workerType = type;
       setResult(await listWorkforce(params));
@@ -355,8 +357,8 @@ export default function WorkforcePage() {
   }, [loadStats]);
 
   const update = (patch) => setFilters((f) => ({ ...f, ...patch, page: patch.page ?? 1 }));
-  const openNew = () => setModal({ editingId: null, form: { ...blank, workerType: type || 'LABOUR' } });
-  const openEdit = (m) => setModal({ editingId: m.id, form: { ...blank, ...m, firmName: m.firmName || '', siteProjectId: m.siteProjectId || '', joiningDate: m.joiningDate ? String(m.joiningDate).slice(0, 10) : '', phone: m.phone || '', address: m.address || '', notes: m.notes || '' } });
+  const openNew = () => setModal({ editingId: null, form: { ...blank, workerType: type || 'LABOUR', trackAttendance: !isContractor(type) } });
+  const openEdit = (m) => setModal({ editingId: m.id, form: { ...blank, ...m, trackAttendance: m.trackAttendance !== false, firmName: m.firmName || '', siteProjectId: m.siteProjectId || '', joiningDate: m.joiningDate ? String(m.joiningDate).slice(0, 10) : '', phone: m.phone || '', address: m.address || '', notes: m.notes || '' } });
   const setField = (k, v) => setModal((m) => ({ ...m, form: { ...m.form, [k]: v } }));
 
   const save = async (e) => {
@@ -427,6 +429,11 @@ export default function WorkforcePage() {
           <option value="">All sites</option>
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
+        <Select className="input w-auto" value={filters.trackAttendance} onChange={(e) => update({ trackAttendance: e.target.value })}>
+          <option value="">Attendance: all</option>
+          <option value="true">Attendance taken</option>
+          <option value="false">No attendance</option>
+        </Select>
         <Select className="input w-auto" value={filters.status} onChange={(e) => update({ status: e.target.value })}>
           <option value="">Active &amp; inactive</option>
           <option value="ACTIVE">Active</option>
@@ -466,7 +473,7 @@ export default function WorkforcePage() {
                       <p className="text-xs text-slate-400">{TYPE[m.workerType] || 'Labour'}{m.firmName ? ` · ${m.firmName}` : ''}{m.phone ? ` · ${m.phone}` : ''}</p>
                     </td>
                     <td><span className="badge" style={{ backgroundColor: `${colorFor(m.category)}22`, color: colorFor(m.category) }}>{m.category}</span></td>
-                    <td className="text-slate-600 dark:text-slate-300">{m.siteName || '—'}</td>
+                    <td className="text-slate-600 dark:text-slate-300">{m.siteName || '—'}{m.trackAttendance === false && <span className="mt-0.5 block text-[11px] text-slate-400">No attendance</span>}</td>
                     {showMoney && <td className="whitespace-nowrap text-right tabular-nums">{m.rate ? `${formatMoney(m.rate, currency)}/${m.payType === 'daily' ? 'day' : 'mo'}` : <span className="text-slate-400">Not set</span>}</td>}
                     {showMoney && <td className={`text-right tabular-nums ${m.pendingDues > 0 ? 'font-semibold text-red-600' : 'text-slate-400'}`}>{m.pendingDues > 0 ? formatMoney(m.pendingDues, currency) : '—'}</td>}
                     <td><span className={`badge ${m.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{m.status === 'ACTIVE' ? 'Active' : 'Inactive'}</span></td>
@@ -503,7 +510,7 @@ export default function WorkforcePage() {
               <label className="label">Type</label>
               <div className="grid grid-cols-3 gap-2">
                 {[['LABOUR', 'Labour', 'Daily / monthly wage worker'], ['CONTRACTOR', 'Labour contractor', 'Supplies a labour gang'], ['SUBCONTRACTOR', 'Subcontractor', 'Executes a trade package']].map(([k, t, d]) => (
-                  <button key={k} type="button" onClick={() => setField('workerType', k)} className={`rounded-lg border px-3 py-2 text-left ${modal.form.workerType === k ? 'border-brand-500 bg-brand-50 dark:bg-slate-700' : 'border-slate-200 hover:bg-slate-50 dark:border-slate-600'}`}>
+                  <button key={k} type="button" onClick={() => setModal((m) => ({ ...m, form: { ...m.form, workerType: k, ...(m.editingId ? {} : { trackAttendance: k === 'LABOUR' }) } }))} className={`rounded-lg border px-3 py-2 text-left ${modal.form.workerType === k ? 'border-brand-500 bg-brand-50 dark:bg-slate-700' : 'border-slate-200 hover:bg-slate-50 dark:border-slate-600'}`}>
                     <span className="block text-sm font-medium">{t}</span><span className="block text-xs text-slate-500">{d}</span>
                   </button>
                 ))}
@@ -534,6 +541,16 @@ export default function WorkforcePage() {
                 <option value="">Not assigned</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </Select>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-600">
+                <input type="checkbox" className="peer sr-only" checked={modal.form.trackAttendance !== false} onChange={(e) => setField('trackAttendance', e.target.checked)} />
+                <span aria-hidden="true" className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-brand-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/40 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4 dark:bg-slate-600" />
+                <span>
+                  <span className="block text-sm font-medium text-slate-800 dark:text-slate-100">Take daily attendance</span>
+                  <span className="block text-xs text-slate-500">{modal.form.trackAttendance !== false ? 'Shows on the attendance sheet for their site (web and mobile app).' : 'Not on the attendance sheet — e.g. paid per job or by contract.'}</span>
+                </span>
+              </label>
             </div>
             <div>
               <label className="label">Joining date</label>

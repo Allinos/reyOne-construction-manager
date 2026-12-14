@@ -1,5 +1,7 @@
 'use strict';
 
+const { catalog: designCatalog } = require('../../core/constants/documentDesign');
+
 const prisma = require('../../config/prisma');
 
 const repo = require('./documents.repository');
@@ -136,11 +138,16 @@ const documentsService = {
 
   // Render arbitrary (unsaved) data — used for live preview in the create flow
   // and the template gallery.
-  async preview(templateKey, data) {
+  async preview(templateKey, data, design) {
     const tpl = getTemplate(templateKey);
     if (!tpl) throw AppError.notFound('Template not found');
     const { company, branding } = await brandingContext();
-    return { html: renderDocument(tpl, data || {}, company, branding) };
+    return { html: renderDocument(tpl, data || {}, company, design ? { ...branding, ...design } : branding) };
+  },
+
+  // Layouts, colour presets and fonts for Settings → Document design.
+  designs() {
+    return designCatalog();
   },
 };
 

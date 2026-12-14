@@ -165,8 +165,8 @@ async function insights(actor) {
       const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
       const [records, users, wf] = await Promise.all([
         prisma.attendanceRecord.groupBy({ by: ['status'], where: { date: today }, _count: { _all: true } }),
-        prisma.user.count({ where: { deletedAt: null, status: 'ACTIVE' } }),
-        prisma.workforce.count({ where: { deletedAt: null, status: 'ACTIVE' } }),
+        prisma.user.count({ where: { deletedAt: null, status: 'ACTIVE', staffType: 'EMPLOYEE' } }),
+        prisma.workforce.count({ where: { deletedAt: null, status: 'ACTIVE', trackAttendance: true } }),
       ]);
       const c = { present: 0, half_day: 0, absent: 0, leave: 0 };
       for (const r of records) c[r.status] = r._count._all;

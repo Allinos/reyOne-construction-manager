@@ -6,6 +6,7 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'attendance_screen.dart';
+import 'dashboard_screen.dart';
 import 'inspections_screen.dart';
 import 'materials_screen.dart';
 import 'notifications_screen.dart';
@@ -37,6 +38,13 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _refresh();
+    Push.events.addListener(_refresh); // a push arrived: update badge and lists
+  }
+
+  @override
+  void dispose() {
+    Push.events.removeListener(_refresh);
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -62,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<_Tile> _tiles() {
     final s = Session.I;
     return [
+      if (s.can('dashboard.read') && s.can('projects.view_all')) _Tile('Dashboard', Icons.insights, brand, (_) => const DashboardScreen()),
       if (s.allowed('attendance', 'attendance.read')) _Tile('Attendance', Icons.how_to_reg, Colors.green, (_) => const AttendanceScreen()),
       if (s.allowed('projects', 'projects.read')) _Tile('Projects', Icons.apartment, Colors.indigo, (_) => const ProjectsScreen()),
       if (s.on('inspections')) _Tile('Site Inspection', Icons.fact_check, Colors.teal, (_) => const InspectionsScreen()),
