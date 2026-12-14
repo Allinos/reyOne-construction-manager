@@ -5,6 +5,19 @@ import { formatMoney, formatDate } from '../../lib/format';
 import { Card, Spinner, EmptyState } from '../../components/ui';
 import InstallmentStatus from './InstallmentStatus';
 import { getCollections } from './accountsApi';
+import Icon from '../../components/Icon';
+import { waUrl } from '../../lib/share';
+
+function reminderText(r, money, company) {
+  const due = r.nextDue && r.nextDue.balance > 0 ? `${r.nextDue.title} of ${money(r.nextDue.balance)} ${r.nextDue.status === 'overdue' ? 'was due' : 'is due'} on ${formatDate(r.nextDue.dueDate)}` : null;
+  return [
+    `Dear ${r.clientName},`,
+    `This is a gentle reminder${r.projectName ? ` for ${r.projectName}` : ''}: ${due || `an amount of ${money(r.outstanding)} is outstanding`}.`,
+    r.overdueAmount > 0 ? `Overdue: ${money(r.overdueAmount)}.` : null,
+    `Total balance: ${money(r.outstanding)}.`,
+    `Thank you,${company ? `\n${company}` : ''}`,
+  ].filter(Boolean).join('\n');
+}
 
 export default function CollectionsPage() {
   const { bootstrap } = useAuth();
@@ -45,6 +58,7 @@ export default function CollectionsPage() {
                   <th className="px-3 py-3 text-right">Outstanding</th>
                   <th className="px-3 py-3 text-right">Overdue</th>
                   <th className="px-3 py-3">{groupBy === 'client' ? 'Last payment' : 'Next due'}</th>
+                  <th className="px-3 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-cream-200 dark:divide-slate-700">
@@ -58,6 +72,14 @@ export default function CollectionsPage() {
                     <td className={`px-3 py-2.5 text-right ${r.overdueAmount ? 'font-semibold text-red-700' : 'text-slate-400'}`}>{money(r.overdueAmount)}</td>
                     <td className="px-3 py-2.5">
                       {groupBy === 'client' ? formatDate(r.lastPaymentDate) : r.nextDue ? <span className="flex items-center gap-2"><InstallmentStatus status={r.nextDue.status} /><span className="text-xs text-slate-500">{formatDate(r.nextDue.dueDate)}</span></span> : '—'}
+                    </td>
+                    <td className="px-3 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
+                      {r.outstanding > 0 && r.clientPhone && (
+                        <a className="btn-ghost btn-sm whitespace-nowrap text-emerald-700" target="_blank" rel="noreferrer" title="Send a payment reminder on WhatsApp"
+                          href={waUrl(r.clientPhone, reminderText(r, money, bootstrap?.company?.name))}>
+                          <Icon name="whatsapp" className="h-4 w-4" /> Remind
+                        </a>
+                      )}
                     </td>
                   </tr>
                 ))}

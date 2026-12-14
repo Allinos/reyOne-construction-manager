@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import ExcelMenu from '../../components/ExcelTools';
 import { Link, useSearchParams } from 'react-router-dom';
 import { listExpenses, deleteExpense, projectOptions, getExpenseStats } from './api';
 import { vendorOptions } from '../vendors/api';
@@ -119,6 +120,7 @@ export default function ExpensesPage() {
         actions={
           <div className="flex gap-2">
             <AnalyticsButton onClick={() => setAnalytics(true)} />
+            <ExcelMenu dataset="expenses" />
             {can('finance.create') && <button className="btn-primary" onClick={() => setChooser(true)}>+ Add Expense</button>}
           </div>
         }

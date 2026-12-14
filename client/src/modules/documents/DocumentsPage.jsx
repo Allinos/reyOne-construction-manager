@@ -17,6 +17,7 @@ import {
 import { printHtml } from './print';
 import DocumentFormModal from './DocumentFormModal';
 import PreviewModal, { sampleData } from './PreviewModal';
+import ShareModal from './ShareModal';
 
 // Thumbnail background + accent per category.
 const THUMB = [['#FFF4D6', '#CC6E02'], ['#E8EFFE', '#1D4ED8'], ['#E8F6EC', '#15803D'], ['#F3E8FD', '#7E22CE'], ['#FDEDE4', '#C2410C'], ['#ECE6DA', '#4A2700']];
@@ -214,6 +215,7 @@ export default function DocumentsPage() {
   const [form, setForm] = useState(null); // { templateKey, docId, projectId, clientId }
   const [createOpen, setCreateOpen] = useState(null); // null | { templateKey? }
   const [preview, setPreview] = useState(null); // { title, load, template? }
+  const [sharing, setSharing] = useState(null);
 
   const [docs, setDocs] = useState({ items: [], meta: null });
   const [filters, setFilters] = useState({ search: '', category: '', page: 1 });
@@ -358,6 +360,7 @@ export default function DocumentsPage() {
                           <div className="flex justify-end gap-1">
                             <button className="btn-ghost btn-sm" onClick={() => previewDoc(d)} title="Preview" aria-label="Preview"><Icon name="eye" className="h-4 w-4" /></button>
                             <button className="btn-ghost btn-sm" onClick={() => printDoc(d)} title="Print / PDF" aria-label="Print"><Icon name="print" className="h-4 w-4" /></button>
+                            <button className="btn-ghost btn-sm text-emerald-700" onClick={() => setSharing(d)} title="Share on WhatsApp" aria-label="Share on WhatsApp"><Icon name="whatsapp" className="h-4 w-4" /></button>
                             {canCreate && <button className="btn-ghost btn-sm" onClick={() => setForm({ templateKey: d.templateKey, copyFrom: d.id })} title="Duplicate" aria-label="Duplicate"><Icon name="copy" className="h-4 w-4" /></button>}
                             {can('documents.update') && (
                               <button className="btn-ghost btn-sm" onClick={() => setForm({ templateKey: d.templateKey, docId: d.id })} title="Edit" aria-label="Edit"><Icon name="edit" className="h-4 w-4" /></button>
@@ -386,11 +389,15 @@ export default function DocumentsPage() {
         actions={
           preview?.template && canCreate ? (
             <button className="btn-primary" onClick={() => useTemplate(preview.template)}>Use this template</button>
-          ) : preview?.doc && can('documents.update') ? (
-            <button className="btn-primary" onClick={() => { setForm({ templateKey: preview.doc.templateKey, docId: preview.doc.id }); setPreview(null); }}>Edit</button>
+          ) : preview?.doc ? (
+            <>
+              <button className="btn-secondary" onClick={() => { setSharing(preview.doc); setPreview(null); }}><Icon name="whatsapp" className="h-4 w-4" /> Share</button>
+              {can('documents.update') && <button className="btn-primary" onClick={() => { setForm({ templateKey: preview.doc.templateKey, docId: preview.doc.id }); setPreview(null); }}>Edit</button>}
+            </>
           ) : null
         }
       />
+      {sharing && <ShareModal doc={sharing} onClose={() => setSharing(null)} />}
 
       <CreateDocumentModal
         open={Boolean(createOpen)}

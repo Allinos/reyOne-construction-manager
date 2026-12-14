@@ -5,8 +5,10 @@ import TextTab from './TextTab';
 import FormTab from './FormTab';
 import TableTab from './TableTab';
 import PhotoTab from './PhotoTab';
+import ItemsTab from './ItemsTab';
 
 const TABS = [
+  { key: 'items', label: 'Item List', Comp: ItemsTab, always: true },
   { key: 'req_text', label: 'Text Requirements', Comp: TextTab },
   { key: 'req_forms', label: 'Custom Forms', Comp: FormTab },
   { key: 'req_table', label: 'Excel Table', Comp: TableTab },
@@ -20,7 +22,7 @@ function Workspace({ projectId, onClose, initialTab }) {
   const { bootstrap, can } = useAuth();
   const canEdit = can('requirements.update');
   const enabled = useMemo(() => new Set((bootstrap?.modules || []).map((m) => m.key)), [bootstrap]);
-  const tabs = useMemo(() => TABS.filter((t) => enabled.has(t.key)), [enabled]);
+  const tabs = useMemo(() => TABS.filter((t) => t.always || enabled.has(t.key)), [enabled]);
   const [active, setActive] = useState(
     (initialTab && tabs.some((t) => t.key === initialTab) ? initialTab : tabs[0]?.key) || null,
   );

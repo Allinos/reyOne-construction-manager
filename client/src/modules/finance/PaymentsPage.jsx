@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import ExcelMenu from '../../components/ExcelTools';
 import { useSearchParams } from 'react-router-dom';
 import { listPayments, createPayment, updatePayment, deletePayment, projectOptions, getProjectsFinance } from './api';
 import { useAuth } from '../../context/AuthContext';
@@ -138,7 +139,7 @@ export default function PaymentsPage({ search = '' }) {
       <PageHeader
         title="Payments"
         subtitle="Money received against projects"
-        actions={can('finance.create') && <button className="btn-primary" onClick={openNew}>+ Record Payment</button>}
+        actions={<div className="flex gap-2"><ExcelMenu dataset="payments" />{can('finance.create') && <button className="btn-primary" onClick={openNew}>+ Record Payment</button>}</div>}
       />
       {error && <Alert>{error}</Alert>}
 

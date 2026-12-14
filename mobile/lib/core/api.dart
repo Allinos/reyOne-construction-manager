@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import 'offline.dart';
+
 /// Error surfaced to the UI with the server's message.
 class ApiException implements Exception {
   ApiException(this.status, this.message);
@@ -11,6 +13,11 @@ class ApiException implements Exception {
   final String message;
   @override
   String toString() => message;
+}
+
+/// A change made without a connection: saved on the phone and sent later.
+class SavedOffline extends ApiException {
+  SavedOffline(String label) : super(-1, '$label saved on this phone — it will be sent when you are back online.');
 }
 
 /// Paged list result ({ data, meta }).
@@ -131,7 +138,7 @@ class Api {
         }
       }
     } on TimeoutException {
-      throw ApiException(0, 'The server took too long to respond. Check your connection.');
+      throw ApiException(599, 'The server took too long to respond. Check your connection.');
     } on ApiException {
       rethrow;
     } catch (_) {
@@ -151,14 +158,55 @@ class Api {
     return json;
   }
 
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async => (await _request('GET', path, query: query))['data'];
+  // Reads fall back to the copy saved on the phone when the server is unreachable.
+  Future<Map<String, dynamic>> _read(String path, Map<String, dynamic>? query) async {
+    final key = '${_uri(path, query)}';
+    try {
+      final j = await _request('GET', path, query: query);
+      Offline.I.markCache(false);
+      unawaited(Offline.I.remember(key, jsonEncode(j)));
+      return j;
+    } on ApiException catch (e) {
+      if (e.status != 0 && e.status != 599) rethrow;
+      final saved = await Offline.I.recall(key);
+      if (saved == null) rethrow;
+      Offline.I.markCache(true);
+      return jsonDecode(saved) as Map<String, dynamic>;
+    }
+  }
+
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async => (await _read(path, query))['data'];
   Future<Paged> getPaged(String path, {Map<String, dynamic>? query}) async {
-    final j = await _request('GET', path, query: query);
+    final j = await _read(path, query);
     return Paged((j['data'] as List?) ?? const [], j['meta'] as Map<String, dynamic>?);
   }
 
-  Future<dynamic> post(String path, [Object? body]) async => (await _request('POST', path, body: body ?? const {}))['data'];
-  Future<dynamic> patch(String path, Object body) async => (await _request('PATCH', path, body: body))['data'];
-  Future<dynamic> put(String path, Object body) async => (await _request('PUT', path, body: body))['data'];
-  Future<dynamic> delete(String path, [Object? body]) async => (await _request('DELETE', path, body: body))['data'];
+  // Writes made with no connection go to the outbox (see Offline) and throw
+  // [SavedOffline] so the screen can tell the user.
+  static bool _queueable(String path) => !path.startsWith('/auth') && !path.startsWith('/notifications');
+
+  Future<dynamic> _write(String method, String path, Object? body) async {
+    try {
+      return (await _request(method, path, body: body))['data'];
+    } on ApiException catch (e) {
+      if (e.status != 0 || method == 'DELETE' || !_queueable(path)) rethrow;
+      await Offline.I.enqueue(method, path, body);
+      throw SavedOffline(Offline.describe(method, path));
+    }
+  }
+
+  /// Replays one outbox item (used by Offline.sync).
+  Future<void> replay(Map<String, dynamic> item) async {
+    try {
+      await _request('${item['method']}', '${item['path']}', body: item['body']);
+    } on ApiException catch (e) {
+      if (e.status == 0 || e.status == 599) throw OfflineException(e.message);
+      rethrow;
+    }
+  }
+
+  Future<dynamic> post(String path, [Object? body]) => _write('POST', path, body ?? const {});
+  Future<dynamic> patch(String path, Object body) => _write('PATCH', path, body);
+  Future<dynamic> put(String path, Object body) => _write('PUT', path, body);
+  Future<dynamic> delete(String path, [Object? body]) => _write('DELETE', path, body);
 }

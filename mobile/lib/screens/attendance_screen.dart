@@ -65,17 +65,34 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     final byKey = {for (final r in _rows) r['key']: r};
+    var offline = false;
     final ok = await guard(context, () async {
-      await Api.I.put('/attendance/day', {
-        'date': isoDay(_date),
-        if (_project != null) 'projectId': _project!['id'],
-        'entries': [
-          for (final e in _edits.entries) {'personType': byKey[e.key]!['personType'], 'personId': byKey[e.key]!['personId'], 'status': e.value},
-        ],
-      });
+      try {
+        await Api.I.put('/attendance/day', {
+          'date': isoDay(_date),
+          if (_project != null) 'projectId': _project!['id'],
+          'entries': [
+            for (final e in _edits.entries) {'personType': byKey[e.key]!['personType'], 'personId': byKey[e.key]!['personId'], 'status': e.value},
+          ],
+        });
+      } on SavedOffline {
+        offline = true;
+        rethrow;
+      }
     }, success: 'Attendance saved');
-    if (mounted) setState(() => _saving = false);
-    if (ok) _load();
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      if (ok && offline) {
+        // Keep the marks on screen until the outbox is sent.
+        for (final r in _rows) {
+          final v = _edits[r['key']];
+          if (v != null) r['status'] = v;
+        }
+        _edits.clear();
+      }
+    });
+    if (ok && !offline) _load();
   }
 
   @override

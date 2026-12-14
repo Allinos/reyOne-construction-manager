@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import ExcelMenu from '../../components/ExcelTools';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { listVendors, createVendor, updateVendor, deleteVendor, getPayables, getStatement } from './api';
 import { PayModal, BillModal } from './VendorLedgerPage';
@@ -227,7 +228,7 @@ export default function VendorsPage() {
       <PageHeader
         title="Vendors"
         subtitle={dues ? `You owe ${money(dues.totals.outstanding)} to ${dues.totals.vendorsWithDues} vendor(s)${dues.totals.overdue > 0 ? ` · ${money(dues.totals.overdue)} overdue` : ''}` : 'Suppliers, bills and payments'}
-        actions={can('vendors.create') && <button className="btn-primary" onClick={openNew}><Icon name="add" className="h-4 w-4" /> Add vendor</button>}
+        actions={<><ExcelMenu dataset="vendors" onImported={load} />{can('vendors.create') && <button className="btn-primary" onClick={openNew}><Icon name="add" className="h-4 w-4" /> Add vendor</button>}</>}
       />
       {error && <Alert>{error}</Alert>}
 

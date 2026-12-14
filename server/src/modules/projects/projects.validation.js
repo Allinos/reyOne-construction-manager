@@ -43,6 +43,9 @@ const createProjectSchema = z.object({
   progress,
   progressMode,
   customFields: z.record(z.any()).optional(),
+  siteLat: z.coerce.number().min(-90).max(90).nullable().optional(),
+  siteLng: z.coerce.number().min(-180).max(180).nullable().optional(),
+  siteRadius: z.coerce.number().int().min(20).max(20000).nullable().optional(),
   phases: z.array(phaseInput).optional(), // omitted => instantiated from template
 });
 
@@ -63,6 +66,9 @@ const updateProjectSchema = z
     progress,
     progressMode,
     customFields: z.record(z.any()).optional(),
+    siteLat: z.coerce.number().min(-90).max(90).nullable().optional(),
+    siteLng: z.coerce.number().min(-180).max(180).nullable().optional(),
+    siteRadius: z.coerce.number().int().min(20).max(20000).nullable().optional(),
   })
   .refine((d) => Object.keys(d).length > 0, { message: 'No fields to update' });
 

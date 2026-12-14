@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'api.dart';
+import 'offline.dart';
 
 /// Signed-in user, company and the modules / permissions that decide which
 /// screens the app shows. The server only returns enabled modules.
@@ -62,6 +63,7 @@ class Session extends ChangeNotifier {
       await Api.I.post('/auth/logout', {'refreshToken': Api.I.refreshToken});
     } catch (_) {}
     await Api.I.clearTokens();
+    await Offline.I.reset(); // saved copies and outbox belong to this user
     user = null;
     modules = {};
     perms = {};

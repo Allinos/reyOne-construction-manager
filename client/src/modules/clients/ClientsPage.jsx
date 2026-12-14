@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import ExcelMenu from '../../components/ExcelTools';
 import { useNavigate } from 'react-router-dom';
 import { listClients, updateClient, deleteClient } from './api';
 import { useAuth } from '../../context/AuthContext';
@@ -80,7 +81,7 @@ export default function ClientsPage() {
 
   return (
     <div>
-      <PageHeader title="Clients" subtitle="All clients across projects" />
+      <PageHeader title="Clients" subtitle="All clients across projects" actions={<ExcelMenu dataset="clients" onImported={load} />} />
 
       <Card className="mb-4">
         <input className="input" placeholder="Search clients…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />

@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import ExcelMenu from '../../components/ExcelTools';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -581,6 +582,7 @@ export default function MaterialsPage() {
             {manage && <button className="btn-secondary" onClick={() => setOp({ kind: 'transfer' })}>Transfer</button>}
             {manage && <button className="btn-secondary" onClick={() => setReceiveDirect(true)}>Receive goods</button>}
             {manage && <button className="btn-primary" onClick={() => setPoPreset({})}><Icon name="add" className="h-4 w-4" /> Purchase order</button>}
+            <ExcelMenu dataset="materials" onImported={() => window.location.reload()} />
           </>
         }
       />

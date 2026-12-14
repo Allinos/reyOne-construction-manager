@@ -14,7 +14,7 @@ const DAY = 86400000;
 async function projectCollections(where = {}) {
   const projects = await prisma.project.findMany({
     where: { deletedAt: null, ...where },
-    select: { id: true, name: true, referenceNumber: true, clientName: true, status: true, projectAmount: true, endDate: true },
+    select: { id: true, name: true, referenceNumber: true, clientName: true, clientPhone: true, status: true, projectAmount: true, endDate: true },
     orderBy: { createdAt: 'desc' },
   });
   if (!projects.length) return [];
@@ -50,6 +50,7 @@ async function projectCollections(where = {}) {
       projectName: p.name,
       referenceNumber: p.referenceNumber,
       clientName: p.clientName,
+      clientPhone: p.clientPhone || null,
       status: p.status,
       value: r2(value),
       received: r2(received),

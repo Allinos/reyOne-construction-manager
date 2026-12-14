@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import GoogleDriveCard from './GoogleDriveCard';
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { PageHeader, Spinner, Alert } from '../../components/ui';
 import Icon from '../../components/Icon';
@@ -213,7 +214,7 @@ export default function SettingsModule() {
             <Route path="security" element={<Section title="Security & sessions" description="Password rules and signed-in sessions."><WithSettings render={(st) => <SecuritySettings settings={st.security || {}} />} /></Section>} />
             <Route path="attendance" element={<Section title="Attendance" description="Working hours, weekly off and self check-in."><WithSettings render={(st) => <AttendanceSettings settings={st.attendance || {}} />} /></Section>} />
             <Route path="help" element={<Section title="Help centre" description="Content shown when people click the Help icon."><HelpSettings /></Section>} />
-            <Route path="backup" element={<Section title="Backup" description="Download a copy of all company data."><BackupCard /></Section>} />
+            <Route path="backup" element={<Section title="Backup" description="Download a copy of all company data, or back it up to your Google Drive automatically."><BackupCard /><GoogleDriveCard /></Section>} />
             {Object.entries(pages).map(([k, render]) => (
               <Route key={k} path={k} element={<WithSettings render={render} />} />
             ))}

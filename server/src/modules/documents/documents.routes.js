@@ -1,5 +1,7 @@
 'use strict';
 
+const service = require('./documents.service');
+const { ok } = require('../../core/http/response');
 const controller = require('./documents.controller');
 const asyncHandler = require('../../core/http/asyncHandler');
 const authenticate = require('../../core/middleware/authenticate');
@@ -29,6 +31,8 @@ function registerRoutes(router) {
   router.get('/', authorize('documents.read'), validate({ query: listQuery }), asyncHandler(controller.list));
   router.post('/', authorize('documents.create'), validate({ body: createDocumentSchema }), asyncHandler(controller.create));
   router.get('/:id', authorize('documents.read'), validate({ params: idParam }), asyncHandler(controller.get));
+  router.post('/:id/share', authorize('documents.read'), validate({ params: idParam }), asyncHandler(async (req, res) => ok(res, await service.share(req.params.id, req.user, req))));
+  router.delete('/:id/share', authorize('documents.update', 'documents.create'), validate({ params: idParam }), asyncHandler(async (req, res) => ok(res, await service.unshare(req.params.id, req.user, req))));
   router.get('/:id/render', authorize('documents.read'), validate({ params: idParam }), asyncHandler(controller.render));
   router.patch('/:id', authorize('documents.update'), validate({ params: idParam, body: updateDocumentSchema }), asyncHandler(controller.update));
   router.delete('/:id', authorize('documents.delete'), validate({ params: idParam }), asyncHandler(controller.remove));

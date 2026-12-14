@@ -17,6 +17,25 @@ enabled for your company *and* allowed for the signed-in user's role.
 | Dashboard | Owners/admins (company-wide roles): money this month, client dues, attendance today, active projects, handovers and payments due — view only |
 | Notifications | In-app list (tap opens the related item) + push notifications when Firebase is set up |
 
+## Offline use
+
+Sites often have no signal. The app keeps the last copy of every screen it
+loaded, and anything changed without a connection — attendance marks,
+check-in / check-out (with the real time), photos, inspection updates,
+material requests, queries — is saved in an outbox on the phone and sent in
+order once the phone is back online (automatically, or **Send now** on Home).
+Items the server rejects when sent are listed on Home so nothing is lost
+silently. Signing out clears the saved copies and the outbox.
+
+## GPS + selfie attendance
+
+When *Settings → Attendance → Employee self check-in* is on, the company can
+also require **GPS location** and a **selfie**. The phone's position is
+compared with the site's location (set on the project: *Edit project → Site
+location*); away from the site the check-in is either flagged "Outside site"
+or refused, as chosen in Settings. The web attendance sheet shows the
+distance, a map link and the selfie.
+
 ## Activation (per company)
 
 The app works only when **Settings → Modules → Mobile App** is enabled on that

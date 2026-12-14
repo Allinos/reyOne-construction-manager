@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
+import '../core/offline.dart';
+import '../core/presence.dart';
 import '../core/push.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
@@ -48,6 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refresh() async {
+    unawaited(Offline.I.sync());
     try {
       final c = await Api.I.get('/notifications/unread-count');
       final ins = Session.I.can('dashboard.read') ? await Api.I.get('/dashboard/insights') : null;
@@ -81,15 +86,50 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _punch(String kind) async {
+    final rules = (_me?['rules'] as Map?) ?? const {};
     setState(() => _punching = true);
     try {
-      final r = await Api.I.post('/attendance/me/check-$kind', {}) as Map<String, dynamic>;
+      // GPS: always try; required when the company turned it on.
+      GpsFix? fix;
+      try {
+        fix = await currentFix();
+      } catch (e) {
+        if (rules['requireGps'] == true) rethrow;
+      }
+      // Selfie when required.
+      String? photo;
+      if (rules['requireSelfie'] == true) {
+        photo = await takeSelfie();
+        if (photo == null) throw 'A selfie is needed to ${kind == 'in' ? 'check in' : 'check out'}.';
+      }
+      final body = {
+        ...?fix?.toJson(),
+        'photo': ?photo,
+        'at': DateTime.now().toIso8601String(), // keeps the real time if sent later
+      };
+      final r = await Api.I.post('/attendance/me/check-$kind', body) as Map<String, dynamic>;
       if (mounted) {
         setState(() => _me = r);
-        toast(context, kind == 'in' ? 'Checked in' : 'Checked out');
+        final rec = r['record'] as Map?;
+        final away = rec?['offsite'] == true;
+        toast(context, '${kind == 'in' ? 'Checked in' : 'Checked out'}${away ? ' — outside the site (${rec?['checkInDist']} m)' : ''}');
+      }
+    } on SavedOffline catch (e) {
+      // No signal: show it as done; the outbox sends it with the original time.
+      if (mounted) {
+        final now = TimeOfDay.now();
+        final hhmm = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+        setState(() {
+          final rec = Map<String, dynamic>.from((_me?['record'] as Map?) ?? {});
+          rec[kind == 'in' ? 'checkIn' : 'checkOut'] = hhmm;
+          _me = {...?_me, 'record': rec};
+        });
+        toast(context, e.message);
       }
     } on ApiException catch (e) {
       if (mounted) toast(context, e.message, error: true);
+    } catch (e) {
+      if (mounted) toast(context, '$e', error: true);
     } finally {
       if (mounted) setState(() => _punching = false);
     }
@@ -102,8 +142,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final inAt = r?['checkIn'];
     final outAt = r?['checkOut'];
     final title = inAt == null ? 'Not checked in' : outAt == null ? 'Checked in $inAt' : 'Done for today';
+    final rules = (_me?['rules'] as Map?) ?? const {};
+    final proof = [if (rules['requireGps'] == true) 'location', if (rules['requireSelfie'] == true) 'selfie'];
     final sub = inAt == null
-        ? 'Work starts $start'
+        ? 'Work starts $start${proof.isEmpty ? '' : ' · ${proof.join(' + ')} needed'}'
         : '${r!['late'] == true ? 'Late · ' : ''}In $inAt${outAt != null ? ' · Out $outAt' : ''}';
     return Container(
       padding: const EdgeInsets.all(16),
@@ -192,6 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(padding: const EdgeInsets.all(16), children: [
+          const OfflineBanner(),
           if (_me?['enabled'] == true) ...[_checkInCard(), const SizedBox(height: 8)],
           if (_attention.isNotEmpty) ...[
             const SectionTitle('Needs your attention'),
@@ -248,4 +291,48 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+
+/// Offline / sync status: shown only when something is waiting or the data is a saved copy.
+class OfflineBanner extends StatelessWidget {
+  const OfflineBanner({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Offline.I,
+        builder: (context, _) {
+          final o = Offline.I;
+          if (o.pending == 0 && o.failed.isEmpty && !o.showingCache) return const SizedBox.shrink();
+          final waiting = o.pending > 0;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Card(
+              color: (o.failed.isNotEmpty ? bad : brand).withValues(alpha: 0.10),
+              child: ListTile(
+                leading: o.syncing
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                    : Icon(waiting || o.showingCache ? Icons.cloud_off : Icons.error_outline, color: o.failed.isNotEmpty ? bad : brandDark),
+                title: Text(
+                  o.failed.isNotEmpty
+                      ? '${o.failed.length} change${o.failed.length > 1 ? 's' : ''} could not be saved'
+                      : waiting
+                          ? '${o.pending} change${o.pending > 1 ? 's' : ''} waiting to send'
+                          : 'You are offline — showing saved data',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(o.failed.isNotEmpty
+                    ? o.failed.map((f) => '${f['label']}: ${f['error']}').join('\n')
+                    : waiting
+                        ? o.queue.map((q) => q['label']).toSet().join(', ')
+                        : 'Changes you make are saved on this phone and sent when you reconnect.'),
+                trailing: o.failed.isNotEmpty
+                    ? TextButton(onPressed: o.clearFailed, child: const Text('Dismiss'))
+                    : waiting
+                        ? TextButton(onPressed: o.syncing ? null : o.sync, child: const Text('Send now'))
+                        : null,
+              ),
+            ),
+          );
+        },
+      );
 }

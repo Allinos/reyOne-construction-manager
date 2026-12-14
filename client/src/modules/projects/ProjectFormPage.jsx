@@ -36,7 +36,59 @@ const emptyForm = {
   endDate: '',
   projectAmount: '',
   advanceAmount: '',
+  siteLat: '',
+  siteLng: '',
+  siteRadius: '',
 };
+
+// "12.97, 77.59", a Google Maps link (…/@12.97,77.59,17z or ?q=12.97,77.59) → [lat, lng].
+function parseLocation(text) {
+  const m = /(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(text || '');
+  if (!m) return null;
+  const lat = Number(m[1]); const lng = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
+}
+
+function SiteLocation({ form, set }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const here = () => {
+    if (!navigator.geolocation) { setMsg('This browser cannot read your location.'); return; }
+    setBusy(true); setMsg('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { set('siteLat', pos.coords.latitude.toFixed(6)); set('siteLng', pos.coords.longitude.toFixed(6)); setMsg(`Located within ${Math.round(pos.coords.accuracy)} m`); setBusy(false); },
+      (err) => { setMsg(err.message || 'Location permission denied'); setBusy(false); },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  };
+  const paste = (e) => {
+    const loc = parseLocation(e.target.value);
+    if (loc) { set('siteLat', String(loc[0])); set('siteLng', String(loc[1])); setMsg('Location taken from the link'); e.target.value = ''; }
+  };
+  const has = form.siteLat !== '' && form.siteLng !== '';
+  return (
+    <div className="mt-4 border-t border-cream-200 pt-4 dark:border-slate-700">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Site location</p>
+          <p className="text-xs text-slate-500">Used to check that mobile check-ins happen at the site (GPS attendance).</p>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-secondary btn-sm" onClick={here} disabled={busy}>{busy ? 'Locating…' : 'Use my current location'}</button>
+          {has && <a className="btn-ghost btn-sm" href={`https://www.google.com/maps?q=${form.siteLat},${form.siteLng}`} target="_blank" rel="noreferrer">Open in Maps</a>}
+          {has && <button type="button" className="btn-ghost btn-sm text-red-600" onClick={() => { set('siteLat', ''); set('siteLng', ''); setMsg(''); }}>Clear</button>}
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <Field label="Paste a Google Maps link"><input className="input" placeholder="https://maps.google.com/…" onChange={paste} /></Field>
+        <Field label="Latitude"><input className="input" inputMode="decimal" placeholder="e.g., 25.6093" value={form.siteLat} onChange={(e) => set('siteLat', e.target.value)} /></Field>
+        <Field label="Longitude"><input className="input" inputMode="decimal" placeholder="e.g., 85.1376" value={form.siteLng} onChange={(e) => set('siteLng', e.target.value)} /></Field>
+        <Field label="Radius (metres)"><input type="number" min="20" max="20000" className="input" placeholder="Company default" value={form.siteRadius} onChange={(e) => set('siteRadius', e.target.value)} /></Field>
+      </div>
+      {msg && <p className="mt-1 text-xs text-slate-500">{msg}</p>}
+    </div>
+  );
+}
 
 export default function ProjectFormPage() {
   const { id } = useParams();
@@ -82,6 +134,9 @@ export default function ProjectFormPage() {
             endDate: p.endDate ? p.endDate.slice(0, 10) : '',
             projectAmount: p.projectAmount ?? '',
             advanceAmount: p.advanceAmount ?? '',
+            siteLat: p.siteLat ?? '',
+            siteLng: p.siteLng ?? '',
+            siteRadius: p.siteRadius ?? '',
           });
           setCustomFields(p.customFields || {});
         })
@@ -132,7 +187,11 @@ export default function ProjectFormPage() {
         projectAmount: form.projectAmount === '' ? 0 : toAmount(form.projectAmount),
         advanceAmount: form.advanceAmount === '' ? 0 : toAmount(form.advanceAmount),
         customFields,
+        siteLat: form.siteLat === '' ? null : Number(form.siteLat),
+        siteLng: form.siteLng === '' ? null : Number(form.siteLng),
+        siteRadius: form.siteRadius === '' ? null : Number(form.siteRadius),
       };
+      if (!isEdit && body.siteLat == null) { delete body.siteLat; delete body.siteLng; delete body.siteRadius; }
       if (!body.referenceNumber) delete body.referenceNumber;
       if (!body.agreementDate) delete body.agreementDate;
       if (!body.startDate) delete body.startDate;
@@ -280,6 +339,8 @@ export default function ProjectFormPage() {
               {amountPreview(form.advanceAmount) && <p className="mt-1 text-xs font-medium text-brand-600">{amountPreview(form.advanceAmount)}</p>}
             </Field>
           </div>
+
+          <SiteLocation form={form} set={set} />
 
           {defs.length > 0 && (
             <div className="mt-4 grid grid-cols-1 gap-4 border-t border-cream-200 pt-4 md:grid-cols-2">

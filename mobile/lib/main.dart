@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/api.dart';
+import 'core/offline.dart';
 import 'core/push.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
@@ -10,6 +12,8 @@ import 'screens/notifications_screen.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   Push.resolveTarget = notificationTarget;
+  Offline.I.sender = Api.I.replay;
+  Offline.I.load();
   Session.I.restore();
   runApp(const ReyOneApp());
 }

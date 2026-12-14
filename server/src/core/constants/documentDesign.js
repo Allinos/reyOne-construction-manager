@@ -101,7 +101,10 @@ const BASE = `
   table.kv td:first-child{color:#6b7280;width:42%}
   .note,.terms{margin-top:14px;font-size:11.5px;color:#374151}
   .terms{border-top:1px solid var(--line2);padding-top:8px}
-  .bank{margin-top:14px;max-width:420px}
+  .bank{margin-top:14px;max-width:420px;flex:1}
+  .bank-wrap{display:flex;gap:18px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+  .upi{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px 8px 8px;margin-top:14px;break-inside:avoid}
+  .upi-t{font-size:11px;color:#4b5563;line-height:1.5}.upi-t b{color:var(--d);font-size:12.5px}
   .freeform{white-space:pre-wrap;margin-top:12px}
   .declare{margin-top:12px;font-size:11px;color:#4b5563;border:1px dashed var(--line);padding:6px 9px;border-radius:5px}
   .sigs{display:flex;justify-content:space-between;gap:28px;margin-top:52px}

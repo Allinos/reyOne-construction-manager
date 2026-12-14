@@ -2,6 +2,15 @@
 
 const { z } = require('zod');
 
+const createClientSchema = z.object({
+  name: z.string().trim().min(1).max(150),
+  contactPerson: z.string().max(150).optional().nullable(),
+  phone: z.string().max(30).optional().nullable(),
+  email: z.string().email().optional().nullable().or(z.literal('')),
+  address: z.string().max(1000).optional().nullable(),
+  gstNumber: z.string().max(40).optional().nullable(),
+});
+
 const updateClientSchema = z
   .object({
     contactPerson: z.string().max(150).nullable().optional(),
@@ -20,4 +29,4 @@ const listQuery = z.object({
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 
-module.exports = { updateClientSchema, listQuery, idParam };
+module.exports = { createClientSchema, updateClientSchema, listQuery, idParam };

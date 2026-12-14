@@ -7,6 +7,7 @@ import { Spinner } from '../../components/ui';
 import { useLocalStorage } from './useLocalStorage';
 import CardGrid from './CardGrid';
 import ItemModal from './ItemModal';
+import { exportXlsx, readGrid } from '../../lib/excel';
 
 const DEFAULT_COLS = 5;
 const DEFAULT_ROWS = 10;
@@ -58,6 +59,20 @@ function TableEditor({ item, canEdit, onClose, onSaved }) {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   };
 
+  // Excel in/out: the sheet's first row becomes the column headings.
+  const exportSheet = () => exportXlsx(title || 'table', columns.map((c, i) => ({ key: String(i), label: c || `Column ${i + 1}` })), rows.map((r) => Object.fromEntries(r.map((v, i) => [String(i), v]))), { title: title || 'Table' });
+  const importSheet = async (file) => {
+    if (!file) return;
+    try {
+      const grid = await readGrid(file);
+      if (!grid.length) { toast.error('The sheet is empty'); return; }
+      const width = Math.max(...grid.map((r) => r.length));
+      setColumns(Array.from({ length: width }, (_, i) => String(grid[0][i] ?? '') || `Column ${i + 1}`));
+      setRows(grid.slice(1).map((r) => Array.from({ length: width }, (_, i) => String(r[i] ?? ''))));
+      toast.success(`Loaded ${grid.length - 1} rows — press Save to keep them`);
+    } catch (e) { toast.error(e.message || 'Could not read the file'); }
+  };
+
   const save = async () => {
     setSaving(true);
     try {
@@ -74,6 +89,10 @@ function TableEditor({ item, canEdit, onClose, onSaved }) {
       onClose={onClose}
       footer={canEdit && (
         <>
+          <label className="btn-ghost mr-auto cursor-pointer" title="Replace this table with the first sheet of an Excel file">
+            Import Excel<input type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => { importSheet(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          <button className="btn-ghost" onClick={exportSheet}>Export</button>
           <button className="btn-secondary" onClick={onClose}>Close</button>
           <button className="btn-primary" onClick={save} disabled={saving}>{saving ? <Spinner className="h-4 w-4" /> : 'Save'}</button>
         </>

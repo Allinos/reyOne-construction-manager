@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import ExcelMenu from '../../components/ExcelTools';
 import { useNavigate, Link } from 'react-router-dom';
 import { listProjects } from './api';
 import { useAuth } from '../../context/AuthContext';
@@ -124,6 +125,7 @@ export default function ProjectsListPage() {
         actions={
           <>
             <AnalyticsButton onClick={() => setAnalytics(true)} />
+            <ExcelMenu dataset="projects" />
             {can('projects.create') && (
               <Link to="/projects/new" className="btn-primary"><Icon name="add" className="h-4 w-4" /> New project</Link>
             )}

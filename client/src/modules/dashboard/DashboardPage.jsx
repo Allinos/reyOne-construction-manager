@@ -23,7 +23,17 @@ function MyAttendance() {
   const punch = async (kind) => {
     setBusy(true);
     setErr('');
-    try { setMe(await unwrap(api.post(`/attendance/me/check-${kind}`, {}))); } catch (e) { setErr(errorMessage(e)); } finally { setBusy(false); }
+    try {
+      if (me.rules?.requireSelfie) throw new Error('A selfie is required — please check in from the reyOne Site mobile app.');
+      // Send the browser's location when available (required when GPS attendance is on).
+      const pos = await new Promise((resolve) => {
+        if (!navigator.geolocation) return resolve(null);
+        navigator.geolocation.getCurrentPosition((p) => resolve(p), () => resolve(null), { enableHighAccuracy: true, timeout: 10000 });
+      });
+      if (!pos && me.rules?.requireGps) throw new Error('Allow location access in your browser to check in.');
+      const body = pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy } : {};
+      setMe(await unwrap(api.post(`/attendance/me/check-${kind}`, body)));
+    } catch (e) { setErr(e?.response ? errorMessage(e) : e.message); } finally { setBusy(false); }
   };
   return (
     <div className="card mb-5 flex flex-wrap items-center gap-4 px-4 py-3">

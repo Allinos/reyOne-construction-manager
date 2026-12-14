@@ -379,6 +379,9 @@ const projectsService = {
       progressMode: payload.progressMode === 'manual' ? 'manual' : 'auto',
       progress: payload.progressMode === 'manual' ? payload.progress ?? 0 : 0,
       customFields: payload.customFields ?? undefined,
+      siteLat: payload.siteLat ?? null,
+      siteLng: payload.siteLng ?? null,
+      siteRadius: payload.siteRadius ?? null,
       createdById: actor.id,
       phases: {
         create: phases.map((phase, i) => ({

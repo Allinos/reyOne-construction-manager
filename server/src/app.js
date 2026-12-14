@@ -49,6 +49,34 @@ async function createApp() {
     }
   });
 
+  // Shared documents (WhatsApp / email links): read-only HTML, token in the URL.
+  app.get(`${env.apiPrefix}/public/documents/:token`, async (req, res, next) => {
+    try {
+      if (!/^[A-Za-z0-9_-]{16,64}$/.test(req.params.token)) return res.status(404).send('Not found');
+      const html = await require('./modules/documents/documents.service').renderShared(req.params.token);
+      if (!html) return res.status(404).send('This link is no longer available.');
+      // The document carries its own inline styles; allow them and images (logo/signature).
+      res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src * data:; script-src 'unsafe-inline'");
+      res.set('Cache-Control', 'no-store');
+      return res.type('html').send(html);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // Google Drive sign-in returns here (opened in the admin's browser).
+  app.get(`${env.apiPrefix}/public/drive/callback`, async (req, res) => {
+    const back = (q) => res.redirect(`/settings/backup?${new URLSearchParams(q)}`);
+    if (req.query.error) return back({ drive: 'error', message: String(req.query.error) });
+    try {
+      await require('./core/services/googleDrive').finishAuth(String(req.query.code || ''), String(req.query.state || ''));
+      return back({ drive: 'connected' });
+    } catch (err) {
+      return back({ drive: 'error', message: err.message });
+    }
+  });
+  require('./core/services/googleDrive').startScheduler();
+
   // The Flutter app identifies itself with "X-Client: mobile". It only works
   // for companies where the Mobile App module is enabled.
   app.use(env.apiPrefix, async (req, _res, next) => {

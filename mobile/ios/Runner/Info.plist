@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Take site and inspection photos, and scan your company QR code to connect.</string>
+	<string>Take site and inspection photos, attendance selfies, and scan your company QR code to connect.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is saved with attendance check-in and check-out to confirm you are at the site.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Attach photos to inspections and queries.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

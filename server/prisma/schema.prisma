@@ -236,6 +236,10 @@ model Project {
   // write; "manual" lets a user pin the value and is never overwritten.
   progress        Int       @default(0)
   progressMode    String    @default("auto") // auto | manual
+  // Site location for GPS attendance (geofence centre + radius in metres)
+  siteLat         Float?
+  siteLng         Float?
+  siteRadius      Int?
   // Client-specific configurable fields (governed by field_definitions)
   customFields    Json?
   createdById     Int?
@@ -369,6 +373,7 @@ model GeneratedDocument {
   reference   String? // e.g. document number / ref
   data        Json     @default("{}") // filled field values
   status      String   @default("final") // draft | final
+  shareToken  String?  @unique @db.VarChar(64) // public read-only link (WhatsApp / email sharing)
   createdById Int?
 
   createdAt DateTime  @default(now())
@@ -654,6 +659,7 @@ model StoredFile {
   caption      String?
   tag          String? // sub-item link, e.g. the inspection checklist item a photo is evidence for
   takenAt      DateTime? // original capture time (from photo EXIF) when known
+  driveId      String?  @db.VarChar(128) // copy in the company's Google Drive, when synced
   uploadedById Int?
   createdAt    DateTime @default(now())
 
@@ -693,6 +699,17 @@ model AttendanceRecord {
   checkOut    String?
   notes       String?
   markedById  Int?
+  // Self check-in evidence (mobile): GPS position, distance from the site and a selfie.
+  checkInLat     Float?
+  checkInLng     Float?
+  checkInAcc     Float? // GPS accuracy, metres
+  checkInDist    Int? // metres from the site centre
+  checkInPhotoId Int? // StoredFile (entityType "attendance")
+  checkOutLat    Float?
+  checkOutLng    Float?
+  checkOutDist   Int?
+  checkOutPhotoId Int?
+  offsite        Boolean  @default(false) // checked in outside the site radius
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -1045,4 +1062,16 @@ model WorkContract {
   @@index([workforceId])
   @@index([projectId])
   @@map("work_contracts")
+}
+
+// ===========================================================================
+// INTEGRATIONS: credentials and state for outside services (e.g. Google Drive).
+// Kept apart from `settings` so secrets are never sent to the browser.
+// ===========================================================================
+model Integration {
+  key       String   @id @db.VarChar(40) // "google_drive"
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  @@map("integrations")
 }

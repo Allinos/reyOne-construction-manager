@@ -189,10 +189,24 @@ function interpolate(html, map) {
   return out;
 }
 
-function bankBlock(b) {
+// UPI QR (scan with any UPI app — GPay, PhonePe, Paytm, BHIM) as inline SVG.
+function upiQr({ upiId, payee, amount, note }) {
+  if (!upiId || !/^[\w.\-]{2,}@[\w.\-]{2,}$/.test(upiId)) return '';
+  const q = new URLSearchParams({ pa: upiId, pn: payee || '', cu: 'INR', ...(amount > 0 ? { am: amount.toFixed(2) } : {}), ...(note ? { tn: note.slice(0, 60) } : {}) });
+  let qr;
+  try { qr = require('qrcode').create(`upi://pay?${q.toString().replace(/\+/g, '%20')}`, { errorCorrectionLevel: 'M' }); } catch { return ''; }
+  const n = qr.modules.size;
+  let path = '';
+  for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) if (qr.modules.get(x, y)) path += `M${x + 2} ${y + 2}h1v1h-1z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 4} ${n + 4}" width="112" height="112" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#111"/></svg>`;
+  return `<div class="upi"><div>${svg}</div><div class="upi-t"><b>Scan to pay${amount > 0 ? ` ${esc(formatMoney(amount, 'INR'))}` : ''}</b><br>Any UPI app · ${esc(upiId)}</div></div>`;
+}
+
+function bankBlock(b, pay = {}) {
   const rows = [['Bank', b.bankName], ['Account name', b.accountHolder], ['Account no.', b.accountNumber], ['IFSC', b.ifsc], ['Branch', b.branch], ['UPI', b.upiId]].filter(([, v]) => v);
-  if (!rows.length) return '';
-  return `<div class="bank"><h4>Bank details for payment</h4><table class="kv">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>`;
+  const qr = b.upiQr === false ? '' : upiQr({ upiId: b.upiId, payee: pay.payee, amount: pay.amount, note: pay.note });
+  if (!rows.length && !qr) return '';
+  return `<div class="bank-wrap"><div class="bank">${rows.length ? `<h4>Bank details for payment</h4><table class="kv">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : ''}</div>${qr}</div>`;
 }
 
 /**
@@ -248,6 +262,7 @@ function renderDocument(template, data = {}, company = {}, branding = {}) {
       html += tot.html;
       map.amountWords = amountInWords(tot.grand, currency);
       map.grandTotal = formatMoney(tot.grand, currency);
+      if (currency === 'INR' && !template.noUpi) map.bankBlock = bankBlock(branding, { amount: tot.grand, payee: company.name, note: data.reference || template.name });
     }
     map[`table:${f.key}`] = html;
   }

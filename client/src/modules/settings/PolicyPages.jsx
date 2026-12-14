@@ -19,6 +19,10 @@ export function AttendanceSettings({ settings }) {
     grace_minutes: settings.grace_minutes ?? 15,
     weekly_off: Array.isArray(settings.weekly_off) ? settings.weekly_off : ['Sunday'],
     self_checkin: !!settings.self_checkin,
+    require_gps: !!settings.require_gps,
+    require_selfie: !!settings.require_selfie,
+    geofence: settings.geofence || 'warn',
+    site_radius: settings.site_radius ?? 200,
   });
   const [saving, setSaving] = useState(false);
   const save = async () => {
@@ -29,6 +33,10 @@ export function AttendanceSettings({ settings }) {
         updateSetting('attendance', 'grace_minutes', Number(f.grace_minutes) || 0),
         updateSetting('attendance', 'weekly_off', f.weekly_off),
         updateSetting('attendance', 'self_checkin', f.self_checkin),
+        updateSetting('attendance', 'require_gps', f.require_gps),
+        updateSetting('attendance', 'require_selfie', f.require_selfie),
+        updateSetting('attendance', 'geofence', f.geofence),
+        updateSetting('attendance', 'site_radius', Math.max(20, Number(f.site_radius) || 200)),
       ]);
       await reloadBootstrap();
       toast.success('Attendance settings saved');
@@ -64,6 +72,34 @@ export function AttendanceSettings({ settings }) {
         </div>
         <Switch checked={f.self_checkin} onChange={(v) => setF({ ...f, self_checkin: v })} label="Employee self check-in" />
       </div>
+      {f.self_checkin && (
+        <div className="space-y-4 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Proof of presence (mobile app)</p>
+          <div className="flex items-start justify-between gap-4">
+            <div><p className="text-sm font-medium text-slate-700 dark:text-slate-200">Require GPS location</p><p className="text-xs text-slate-500">The phone&apos;s location is saved with every check-in and check-out.</p></div>
+            <Switch checked={f.require_gps} onChange={(v) => setF({ ...f, require_gps: v })} label="Require GPS" />
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <div><p className="text-sm font-medium text-slate-700 dark:text-slate-200">Require a selfie</p><p className="text-xs text-slate-500">The front camera opens at check-in; the photo is kept with the attendance record.</p></div>
+            <Switch checked={f.require_selfie} onChange={(v) => setF({ ...f, require_selfie: v })} label="Require selfie" />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label">When someone is away from the site</label>
+              <select className="input" value={f.geofence} onChange={(e) => setF({ ...f, geofence: e.target.value })}>
+                <option value="warn">Allow, but flag as “Outside site”</option>
+                <option value="block">Don&apos;t allow check-in</option>
+                <option value="off">Don&apos;t check distance</option>
+              </select>
+            </div>
+            <div>
+              <label className="label">Default site radius (metres)</label>
+              <input type="number" min="20" max="20000" className="input" value={f.site_radius} onChange={(e) => setF({ ...f, site_radius: e.target.value })} />
+              <p className="mt-1 text-[11px] text-slate-400">Set each site&apos;s location on its project (Edit project → Site location).</p>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="flex justify-end"><button className="btn-primary" disabled={saving} onClick={save}>{saving ? <Spinner className="h-4 w-4" /> : 'Save'}</button></div>
     </Card>
   );

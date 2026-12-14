@@ -93,7 +93,8 @@ function registerFinanceExtras(router) {
     if (req.query.groupBy === 'client') {
       const map = new Map();
       for (const r of rows) {
-        const c = map.get(r.clientName) || { clientName: r.clientName, projects: 0, value: 0, received: 0, outstanding: 0, overdueAmount: 0, lastPaymentDate: null };
+        const c = map.get(r.clientName) || { clientName: r.clientName, clientPhone: null, projects: 0, value: 0, received: 0, outstanding: 0, overdueAmount: 0, lastPaymentDate: null };
+        if (!c.clientPhone && r.clientPhone) c.clientPhone = r.clientPhone;
         c.projects += 1; c.value += r.value; c.received += r.received; c.outstanding += r.outstanding; c.overdueAmount += r.overdueAmount;
         if (r.lastPaymentDate && (!c.lastPaymentDate || r.lastPaymentDate > c.lastPaymentDate)) c.lastPaymentDate = r.lastPaymentDate;
         map.set(r.clientName, c);

@@ -39,6 +39,39 @@ function registerRoutes(router) {
     res.json({ success: true, data: { revoked: r.count } });
   }));
 
+  // --- Google Drive backup (credentials live in `integrations`, never in settings) ---
+  const gdrive = require('../../core/services/googleDrive');
+  const { z } = require('zod');
+  const CALLBACK = '/api/v1/public/drive/callback';
+  router.get('/drive', WRITE, asyncHandler(async (req, res) => res.json({ success: true, data: await gdrive.status() })));
+  router.put('/drive/config', WRITE, validate({ body: z.object({
+    clientId: z.string().trim().max(200).optional(),
+    clientSecret: z.string().trim().max(200).optional(), // empty = keep the saved one
+    auto: z.boolean().optional(),
+    hour: z.coerce.number().int().min(0).max(23).optional(),
+    keep: z.coerce.number().int().min(3).max(365).optional(),
+    syncFiles: z.boolean().optional(),
+    syncDocuments: z.boolean().optional(),
+  }) }), asyncHandler(async (req, res) => {
+    const { clientSecret, ...rest } = req.body;
+    await gdrive.save({ ...rest, ...(clientSecret ? { clientSecret } : {}) });
+    res.json({ success: true, data: await gdrive.status() });
+  }));
+  router.post('/drive/connect', WRITE, validate({ body: z.object({ redirectUri: z.string().url().max(300) }) }), asyncHandler(async (req, res) => {
+    const s = await gdrive.state();
+    if (!s.clientId || !s.clientSecret) return res.status(400).json({ success: false, error: { message: 'Save the Google Client ID and Client Secret first' } });
+    if (!req.body.redirectUri.endsWith(CALLBACK)) return res.status(400).json({ success: false, error: { message: 'Invalid redirect address' } });
+    res.json({ success: true, data: { url: gdrive.authUrl({ clientId: s.clientId, redirectUri: req.body.redirectUri, userId: req.user.id }) } });
+  }));
+  router.post('/drive/run', WRITE, asyncHandler(async (req, res) => {
+    const r = await gdrive.runNow('manual');
+    res.json({ success: true, data: { result: r, status: await gdrive.status() } });
+  }));
+  router.post('/drive/disconnect', WRITE, asyncHandler(async (req, res) => {
+    await gdrive.disconnect();
+    res.json({ success: true, data: await gdrive.status() });
+  }));
+
   // Database backup download (declared before "/:group").
   router.get('/backup', WRITE, asyncHandler(controller.backup));
 

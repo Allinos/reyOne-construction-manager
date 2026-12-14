@@ -2,7 +2,7 @@
 
 const { z } = require('zod');
 
-const kindEnum = z.enum(['TEXT', 'FORM', 'TABLE']);
+const kindEnum = z.enum(['TEXT', 'FORM', 'TABLE', 'ITEMS']); // ITEMS: { items: [...] } item-wise requirement list
 
 // `content` shape depends on `kind` and is driven by the configurable UI, so we
 // accept any JSON object here and let the frontend own the structure:

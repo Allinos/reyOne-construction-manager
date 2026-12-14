@@ -141,6 +141,9 @@ Future<bool> guard(BuildContext context, Future<void> Function() fn, {String? su
     await fn();
     if (success != null && context.mounted) toast(context, success);
     return true;
+  } on SavedOffline catch (e) {
+    if (context.mounted) toast(context, e.message);
+    return true;
   } on ApiException catch (e) {
     if (context.mounted) toast(context, e.message, error: true);
   } catch (e) {

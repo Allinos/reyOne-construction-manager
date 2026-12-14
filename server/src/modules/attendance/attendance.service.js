@@ -12,13 +12,68 @@ const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 
 // Attendance rules from Settings → Attendance.
 async function rules() {
-  const [start, grace, weeklyOff, selfCheckin] = await Promise.all([
+  const [start, grace, weeklyOff, selfCheckin, requireGps, requireSelfie, geofence, radius] = await Promise.all([
     setting('attendance', 'work_start', '09:30'),
     setting('attendance', 'grace_minutes', 15),
     setting('attendance', 'weekly_off', ['Sunday']),
     setting('attendance', 'self_checkin', false),
+    setting('attendance', 'require_gps', false),
+    setting('attendance', 'require_selfie', false),
+    setting('attendance', 'geofence', 'warn'), // off | warn | block
+    setting('attendance', 'site_radius', 200),
   ]);
-  return { workStart: start || '09:30', graceMinutes: Number(grace) || 0, weeklyOff: Array.isArray(weeklyOff) ? weeklyOff : [], selfCheckin: !!selfCheckin };
+  return {
+    workStart: start || '09:30',
+    graceMinutes: Number(grace) || 0,
+    weeklyOff: Array.isArray(weeklyOff) ? weeklyOff : [],
+    selfCheckin: !!selfCheckin,
+    requireGps: !!requireGps,
+    requireSelfie: !!requireSelfie,
+    geofence: ['off', 'warn', 'block'].includes(geofence) ? geofence : 'warn',
+    siteRadius: Number(radius) > 0 ? Number(radius) : 200,
+  };
+}
+
+// Great-circle distance in metres.
+function distanceM(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const rad = (d) => (d * Math.PI) / 180;
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(a)));
+}
+
+// Nearest site (project with a saved location) to a position; the chosen
+// project when given.
+async function nearestSite(lat, lng, projectId) {
+  const where = { deletedAt: null, siteLat: { not: null }, siteLng: { not: null }, ...(projectId ? { id: projectId } : { status: { not: 'completed' } }) };
+  const sites = await prisma.project.findMany({ where, select: { id: true, name: true, siteLat: true, siteLng: true, siteRadius: true } });
+  let best = null;
+  for (const p of sites) {
+    const d = distanceM(lat, lng, p.siteLat, p.siteLng);
+    if (!best || d < best.distance) best = { ...p, distance: d };
+  }
+  return best;
+}
+
+// Validate an offline-recorded time: today, not in the future, HH:MM.
+function punchTime(at) {
+  if (!at) return nowHHMM();
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime()) || d > new Date(Date.now() + 60000)) return nowHHMM();
+  const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (local !== todayStr()) throw AppError.badRequest('This check-in was recorded on another day and can no longer be saved');
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+// Store a selfie (data URL from the phone) and return its file id.
+async function saveSelfie(photo, recordId, actor, label) {
+  if (!photo) return null;
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(photo);
+  if (!m) throw AppError.badRequest('Selfie must be a JPEG, PNG or WebP image');
+  const size = Math.floor((m[2].length * 3) / 4);
+  if (size > 3 * 1024 * 1024) throw AppError.badRequest('Selfie is too large (max 3 MB)');
+  const f = await prisma.storedFile.create({ data: { entityType: 'attendance', entityId: recordId, name: `${label}-selfie.jpg`, mimeType: m[1], size, data: photo, caption: label, uploadedById: actor.id } });
+  return f.id;
 }
 const mins = (hhmm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const isLate = (checkIn, r) => { const a = mins(checkIn); const b = mins(r.workStart); return a !== null && b !== null && a > b + r.graceMinutes; };
@@ -67,6 +122,10 @@ const attendanceService = {
         checkOut: r?.checkOut || '',
         notes: r?.notes || '',
         late: !!(r?.checkIn && isLate(r.checkIn, rl)),
+        geo: r && (r.checkInLat != null || r.checkInPhotoId) ? {
+          lat: r.checkInLat, lng: r.checkInLng, accuracy: r.checkInAcc, distance: r.checkInDist, offsite: r.offsite, photoId: r.checkInPhotoId,
+          outLat: r.checkOutLat, outLng: r.checkOutLng, outDistance: r.checkOutDist, outPhotoId: r.checkOutPhotoId,
+        } : null,
         projectId: r?.projectId || null,
         projectName: r?.projectId ? projects.get(r.projectId)?.name || null : null,
       };
@@ -177,22 +236,59 @@ const attendanceService = {
     const me = await this.mine(actor);
     if (!me.enabled) throw AppError.forbidden('Self check-in is not enabled for you');
     const date = toDay(me.date);
+    const r = me.rules;
     const where = { personType_personId_date: { personType: 'USER', personId: actor.id, date } };
-    const time = nowHHMM();
+    const time = punchTime(payload.at);
+    const hasGps = Number.isFinite(payload.lat) && Number.isFinite(payload.lng);
+    if (r.requireGps && !hasGps) throw AppError.badRequest('Turn on location (GPS) to check in');
+    if (r.requireSelfie && !payload.photo) throw AppError.badRequest('A selfie is required to check in');
+
+    // Where is the person compared to the site?
+    let site = null;
+    if (hasGps) site = await nearestSite(payload.lat, payload.lng, payload.projectId);
+    const radius = site?.siteRadius || r.siteRadius;
+    const offsite = !!(site && site.distance > radius);
+    if (offsite && r.geofence === 'block') throw AppError.badRequest(`You are ${site.distance} m from ${site.name} (allowed ${radius} m). Move to the site to ${action === 'in' ? 'check in' : 'check out'}.`);
+    const projectId = payload.projectId ?? (site && !offsite ? site.id : null);
+
     if (action === 'in') {
       if (me.record?.checkIn) throw AppError.badRequest(`Already checked in at ${me.record.checkIn}`);
-      await prisma.attendanceRecord.upsert({
+      const geo = hasGps ? { checkInLat: payload.lat, checkInLng: payload.lng, checkInAcc: payload.accuracy ?? null, checkInDist: site ? site.distance : null, offsite } : {};
+      const rec = await prisma.attendanceRecord.upsert({
         where,
-        update: { checkIn: time, status: me.record?.status || 'present', projectId: payload.projectId ?? me.record?.projectId ?? null, markedById: actor.id },
-        create: { personType: 'USER', personId: actor.id, date, status: 'present', checkIn: time, projectId: payload.projectId ?? null, notes: payload.notes || null, markedById: actor.id },
+        update: { checkIn: time, status: me.record?.status || 'present', projectId: projectId ?? me.record?.projectId ?? null, markedById: actor.id, ...geo },
+        create: { personType: 'USER', personId: actor.id, date, status: 'present', checkIn: time, projectId: projectId ?? null, notes: payload.notes || null, markedById: actor.id, ...geo },
       });
+      const photoId = await saveSelfie(payload.photo, rec.id, actor, 'check-in');
+      if (photoId) await prisma.attendanceRecord.update({ where: { id: rec.id }, data: { checkInPhotoId: photoId } });
     } else {
       if (!me.record?.checkIn) throw AppError.badRequest('Check in first');
       if (me.record.checkOut) throw AppError.badRequest(`Already checked out at ${me.record.checkOut}`);
-      await prisma.attendanceRecord.update({ where, data: { checkOut: time, ...(payload.notes ? { notes: payload.notes } : {}) } });
+      const photoId = await saveSelfie(payload.photo, me.record.id, actor, 'check-out');
+      await prisma.attendanceRecord.update({
+        where,
+        data: {
+          checkOut: time,
+          ...(payload.notes ? { notes: payload.notes } : {}),
+          ...(hasGps ? { checkOutLat: payload.lat, checkOutLng: payload.lng, checkOutDist: site ? site.distance : null } : {}),
+          ...(photoId ? { checkOutPhotoId: photoId } : {}),
+        },
+      });
     }
     activity.record({ userId: actor.id, action: `attendance.check_${action}`, entityType: 'attendance', entityId: me.date, req });
     return this.mine(actor);
+  },
+
+  // A check-in / check-out selfie as a data URL.
+  async photo(id, actor) {
+    const f = await prisma.storedFile.findUnique({ where: { id } });
+    if (!f || f.entityType !== 'attendance') throw AppError.notFound('Photo not found');
+    const perms = actor.permissions || [];
+    if (!perms.includes('*') && !perms.includes('attendance.read')) {
+      const rec = await prisma.attendanceRecord.findUnique({ where: { id: f.entityId } });
+      if (!rec || rec.personType !== 'USER' || rec.personId !== actor.id) throw AppError.forbidden('You cannot view this photo');
+    }
+    return { id: f.id, data: f.data, caption: f.caption, createdAt: f.createdAt };
   },
 
   async person(query) {
@@ -204,4 +300,5 @@ const attendanceService = {
   },
 };
 
+attendanceService.distanceM = distanceM;
 module.exports = attendanceService;

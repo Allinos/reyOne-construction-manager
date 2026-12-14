@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { errorMessage } from '../../lib/api';
+import api, { unwrap, errorMessage } from '../../lib/api';
+import Icon from '../../components/Icon';
+import Modal from '../../components/Modal';
 import { Tabs, PageHeader, Card, Spinner, EmptyState, Alert } from '../../components/ui';
 import { getDay, saveDay, getSummary, listProjectsLite } from './api';
 import Select from '../../components/Select';
@@ -15,7 +17,36 @@ const shiftDay = (iso, n) => {
 };
 const thisMonth = () => localMonth();
 
-export const STATUS_OPTS = [
+export // GPS + selfie evidence from a mobile self check-in.
+function GeoEvidence({ geo, name }) {
+  const [photo, setPhoto] = useState(null);
+  if (!geo) return null;
+  const open = async (id) => {
+    setPhoto({ loading: true });
+    try { setPhoto(await unwrap(api.get(`/attendance/photo/${id}`))); } catch (e) { setPhoto({ error: errorMessage(e) }); }
+  };
+  const map = (lat, lng) => `https://www.google.com/maps?q=${lat},${lng}`;
+  return (
+    <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+      {geo.lat != null && (
+        <a href={map(geo.lat, geo.lng)} target="_blank" rel="noreferrer" title="Check-in location"
+          className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold ${geo.offsite ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>
+          <Icon name="pin" className="h-3 w-3" />{geo.offsite ? 'Outside site' : 'At site'}{geo.distance != null ? ` · ${geo.distance} m` : ''}
+        </a>
+      )}
+      {geo.outLat != null && <a href={map(geo.outLat, geo.outLng)} target="_blank" rel="noreferrer" className="text-[10.5px] font-medium text-slate-500 hover:underline">out{geo.outDistance != null ? ` ${geo.outDistance} m` : ''}</a>}
+      {geo.photoId && <button type="button" onClick={() => open(geo.photoId)} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300"><Icon name="camera" className="h-3 w-3" />Selfie</button>}
+      {geo.outPhotoId && <button type="button" onClick={() => open(geo.outPhotoId)} className="text-[10.5px] font-medium text-slate-500 hover:underline">out selfie</button>}
+      {photo && (
+        <Modal open onClose={() => setPhoto(null)} title={`${name} · ${photo.caption || 'Selfie'}`}>
+          {photo.loading ? <div className="flex justify-center p-8"><Spinner /></div> : photo.error ? <p className="text-sm text-red-600">{photo.error}</p> : <img src={photo.data} alt="Selfie" className="mx-auto max-h-[60vh] rounded-lg" />}
+        </Modal>
+      )}
+    </span>
+  );
+}
+
+const STATUS_OPTS = [
   { key: 'present', short: 'P', label: 'Present', cls: 'bg-green-600 text-white', idle: 'text-green-700' },
   { key: 'half_day', short: 'H', label: 'Half day', cls: 'bg-amber-500 text-white', idle: 'text-amber-600' },
   { key: 'absent', short: 'A', label: 'Absent', cls: 'bg-red-600 text-white', idle: 'text-red-600' },
@@ -169,6 +200,7 @@ function DailySheet() {
                 <div className="min-w-[10rem] flex-1">
                   <p className="font-medium text-slate-800 dark:text-slate-100">{r.name}{r.late && <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">Late</span>}</p>
                   <p className="text-xs text-slate-400">{r.group}{r.detail ? ` · ${r.detail}` : ''}{r.projectName ? ` · ${r.projectName}` : ''}</p>
+                  <GeoEvidence geo={r.geo} name={r.name} />
                 </div>
                 <div className="flex gap-1">
                   {STATUS_OPTS.map((s) => (

@@ -50,6 +50,19 @@ const clientsService = {
     };
   },
 
+  // Add a client directly (or bring back a deleted one with the same name).
+  async create(payload, actor, req) {
+    const prisma = require('../../config/prisma');
+    const data = { ...payload, name: payload.name.trim(), email: payload.email || null };
+    const same = await prisma.client.findUnique({ where: { name: data.name } });
+    if (same && !same.deletedAt) throw AppError.conflict(`A client named "${data.name}" already exists`);
+    const client = same
+      ? await prisma.client.update({ where: { id: same.id }, data: { ...data, deletedAt: null } })
+      : await prisma.client.create({ data });
+    activity.record({ userId: actor.id, action: 'client.created', entityType: 'client', entityId: client.id, req });
+    return client;
+  },
+
   async update(id, payload, actor, req) {
     const existing = await repo.findById(id);
     if (!existing) throw AppError.notFound('Client not found');

@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import ExcelMenu from '../../components/ExcelTools';
 import { listWorkforce, createWorkforce, updateWorkforce, deleteWorkforce, getOverview, getWorkforceStats } from './api';
 import { saveProfile, createPayment, createAdvance } from '../payroll/api';
 import api, { unwrap } from '../../lib/api';
@@ -400,7 +401,7 @@ export default function WorkforcePage() {
       <PageHeader
         title="Workforce"
         subtitle="Site labour and contractors — attendance, wages, dues and payments"
-        actions={can('workforce.create') && <button className="btn-primary" onClick={openNew}><Icon name="add" className="h-4 w-4" /> Add {type === 'CONTRACTOR' ? 'contractor' : 'worker'}</button>}
+        actions={<><ExcelMenu dataset="workforce" onImported={load} />{can('workforce.create') && <button className="btn-primary" onClick={openNew}><Icon name="add" className="h-4 w-4" /> Add {type === 'CONTRACTOR' ? 'contractor' : 'worker'}</button>}</>}
       />
 
       {stats && (
