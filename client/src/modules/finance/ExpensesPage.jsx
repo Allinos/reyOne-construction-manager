@@ -203,11 +203,9 @@ export default function ExpensesPage() {
                         {x.scope === 'PROJECT' && x.projectId ? (
                           <Link to={`/projects/${x.projectId}`} className="block hover:underline">
                             <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">
-                              {projectMap[x.projectId]?.clientName || 'Client'}
+                              {projectMap[x.projectId]?.name || `Project #${x.projectId}`}
                             </span>
-                            <span className="block text-xs text-slate-400">
-                              {projectMap[x.projectId]?.name || 'Project'} <span className="text-brand-500">#{x.projectId}</span>
-                            </span>
+                            <span className="block text-xs text-slate-400">{projectMap[x.projectId]?.clientName || ''}</span>
                           </Link>
                         ) : 'Company'}
                       </td>

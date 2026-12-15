@@ -11,9 +11,6 @@ const vendorsController = {
   async get(req, res) {
     return ok(res, await service.get(req.params.id));
   },
-  async ledger(req, res) {
-    return ok(res, await service.ledger(req.params.id));
-  },
   async create(req, res) {
     return created(res, await service.create(req.body, req.user, req));
   },

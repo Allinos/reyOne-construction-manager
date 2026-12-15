@@ -188,24 +188,6 @@ model ActivityLog {
   @@map("activity_logs")
 }
 
-// ---------------------------------------------------------------------------
-// Polymorphic attachments (future File Manager plugs in here)
-// ---------------------------------------------------------------------------
-model Attachment {
-  id           Int      @id @default(autoincrement())
-  entityType   String // "project", "expense", "user"
-  entityId     Int
-  fileName     String
-  filePath     String
-  mimeType     String?
-  size         Int?
-  uploadedById Int?
-  createdAt    DateTime @default(now())
-
-  @@index([entityType, entityId])
-  @@map("attachments")
-}
-
 // ===========================================================================
 // MODULE: Projects
 // Self-contained. Assignees reference users by scalar userId (no relation into
@@ -398,6 +380,9 @@ enum BillingType {
   INVOICE
 }
 
+// RETIRED: the old Invoices module (replaced by Documents). No code reads or
+// writes this table any more; it is kept only so invoices made with the old
+// module are not lost. Drop it once you have checked it is empty.
 model BillingDocument {
   id            Int         @id @default(autoincrement())
   type          BillingType

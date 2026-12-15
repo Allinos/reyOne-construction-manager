@@ -235,6 +235,8 @@ const projectsService = {
         r.photoCount = photoN.get(r.id) || 0;
         r.openQueries = queryN.get(r.id) || 0;
         if (seesMoney && r.projectAmount !== null) r.spent = spentBy.get(r.id) || 0;
+        // Contract value is money: only for people who can see finance.
+        if (!seesMoney) { r.projectAmount = null; r.advanceAmount = null; }
         delete r.phases;
         delete r.assignees;
       }
@@ -268,6 +270,8 @@ const projectsService = {
     if (!project) throw AppError.notFound('Project not found');
     const access = accessLevel(actor, project);
     const out = redact(await decorate(project), access);
+    // Site staff on the team still don't see contract / advance amounts.
+    if (actor && !hasPerm(actor, 'finance.read')) { out.projectAmount = null; out.advanceAmount = null; }
     // The client's directory record (contact person, GST) for people who can see clients.
     if (access.level === 'full' && (!actor || hasPerm(actor, 'clients.read'))) {
       out.client = await prisma.client.findFirst({ where: { name: project.clientName, deletedAt: null }, select: { id: true, contactPerson: true, phone: true, email: true, address: true, gstNumber: true } }).catch(() => null);
@@ -485,6 +489,17 @@ const projectsService = {
   async remove(id, actor, req) {
     const existing = await repo.findRawById(id);
     if (!existing) throw AppError.notFound('Project not found');
+    // A project with money or stock against it would vanish from reports.
+    const [pays, exps, pos, stock] = await Promise.all([
+      prisma.payment.count({ where: { projectId: id } }),
+      prisma.expense.count({ where: { projectId: id } }),
+      prisma.purchaseOrder.count({ where: { projectId: id, deletedAt: null } }),
+      prisma.stockMovement.count({ where: { projectId: id } }),
+    ]);
+    if (pays || exps || pos || stock) {
+      const what = [pays && `${pays} payment(s)`, exps && `${exps} expense(s)`, pos && `${pos} purchase order(s)`, stock && 'stock entries'].filter(Boolean).join(', ');
+      throw AppError.badRequest(`This project has ${what}. Set its status to Completed or On hold instead, or remove those records first.`);
+    }
     await repo.softDelete(id);
     activity.record({ userId: actor.id, action: 'project.deleted', entityType: 'project', entityId: id, req });
     return { success: true };

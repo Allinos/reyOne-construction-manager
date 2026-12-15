@@ -31,13 +31,6 @@ async function accessibleProjectIds(actor) {
   ])];
 }
 
-// Adds a projectId restriction to a Prisma `where` (field defaults to projectId).
-async function scopeWhere(actor, where = {}, field = 'projectId') {
-  const ids = await accessibleProjectIds(actor);
-  if (ids === null) return where;
-  return { ...where, [field]: { in: ids } };
-}
-
 async function assertProjectAccess(actor, projectId) {
   const ids = await accessibleProjectIds(actor);
   if (ids !== null && !ids.includes(Number(projectId))) {
@@ -59,4 +52,4 @@ async function usersWithPermission(key) {
   return rows.map((r) => r.id);
 }
 
-module.exports = { usersWithPermission, hasPerm, seesAllProjects, accessibleProjectIds, scopeWhere, assertProjectAccess };
+module.exports = { usersWithPermission, hasPerm, seesAllProjects, accessibleProjectIds, assertProjectAccess };

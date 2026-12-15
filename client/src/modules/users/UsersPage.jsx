@@ -101,9 +101,10 @@ export default function UsersPage() {
     }
   }, [filters]);
 
+  // Role list (for the filter and the user form) only for those allowed to read roles.
   useEffect(() => {
-    rolesForSelect().then(setRoles);
-  }, []);
+    if (can('roles.read') || can('users.create') || can('users.update')) rolesForSelect().then(setRoles);
+  }, [can]);
   useEffect(() => {
     load();
   }, [load]);

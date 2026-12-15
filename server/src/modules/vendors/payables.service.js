@@ -156,7 +156,7 @@ const payables = {
     const acc = payload.account || (Array.isArray(accounts?.value) && accounts.value[0] ? accounts.value[0].key : 'cash');
     const exp = await prisma.expense.create({
       data: {
-        scope: payload.projectId ? 'PROJECT' : 'COMPANY', projectId: payload.projectId || null, category: payload.category || 'Materials',
+        scope: payload.projectId ? 'PROJECT' : 'COMPANY', projectId: payload.projectId || null, category: payload.category || 'Material',
         amount: D(payload.amount), amountPaid: D(paidNow), paymentStatus: statusFor(num(payload.amount), paidNow),
         date: payload.date || new Date(), method: payload.method || 'Credit', account: acc, vendorId,
         billNumber: payload.billNumber || null, dueDate: payload.dueDate || null, purchaseOrderId: payload.purchaseOrderId || null,

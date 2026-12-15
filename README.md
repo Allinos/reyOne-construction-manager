@@ -35,7 +35,7 @@ reyOne-construction-manager/
 3. **Single bootstrap.** On login the client fetches one `/api/v1/bootstrap`
    payload (enabled modules + feature flags + branding + the user's
    permissions) and renders everything from it.
-4. **Extensible by design.** A polymorphic `attachments` table and the module
+4. **Extensible by design.** A polymorphic `stored_files` table and the module
    registry mean future modules (File Manager, Attendance, Payroll, …) plug in
    without touching existing code.
 

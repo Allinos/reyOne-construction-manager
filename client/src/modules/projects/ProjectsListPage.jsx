@@ -50,8 +50,17 @@ function ProjectCard({ p, statusLabel }) {
         <div className="mt-3.5 flex justify-between text-xs"><span className="text-slate-400">Progress</span><span className="font-semibold tabular-nums">{pct}%</span></div>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className={`h-full rounded-full ${pct >= 80 ? 'bg-emerald-600' : 'bg-brand-500'}`} style={{ width: `${pct}%` }} /></div>
         <div className="mt-3.5 grid grid-cols-3 gap-2 text-xs">
-          <div><p className="text-slate-400">Contract</p><p className="font-semibold tabular-nums text-slate-800 dark:text-slate-100">{p.projectAmount != null ? short(p.projectAmount) : '—'}</p></div>
-          <div><p className="text-slate-400">Spent</p><p className="font-semibold tabular-nums text-slate-800 dark:text-slate-100">{p.spent != null ? short(p.spent) : '—'}</p></div>
+          {p.projectAmount != null ? (
+            <>
+              <div><p className="text-slate-400">Contract</p><p className="font-semibold tabular-nums text-slate-800 dark:text-slate-100">{short(p.projectAmount)}</p></div>
+              <div><p className="text-slate-400">Spent</p><p className="font-semibold tabular-nums text-slate-800 dark:text-slate-100">{p.spent != null ? short(p.spent) : '—'}</p></div>
+            </>
+          ) : (
+            <>
+              <div><p className="text-slate-400">Started</p><p className="font-semibold text-slate-800 dark:text-slate-100">{monthYear(p.startDate)}</p></div>
+              <div><p className="text-slate-400">Status</p><p className="truncate font-semibold text-slate-800 dark:text-slate-100">{statusLabel(p.status)}</p></div>
+            </>
+          )}
           <div><p className="text-slate-400">Handover</p><p className="font-semibold text-slate-800 dark:text-slate-100">{monthYear(p.endDate)}</p></div>
         </div>
         <div className="mt-auto flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-700" style={{ marginTop: '14px' }}>

@@ -23,20 +23,6 @@ const vendorsRepository = {
     return prisma.vendor.update({ where: { id }, data: { deletedAt: new Date() } });
   },
 
-  // --- ledger data ---
-  vendorExpenses(vendorId) {
-    return prisma.expense.findMany({ where: { vendorId }, orderBy: { date: 'desc' }, take: 500 });
-  },
-  expenseSums(vendorId) {
-    return prisma.expense.aggregate({ where: { vendorId }, _sum: { amount: true, amountPaid: true } });
-  },
-  async projectsByIds(ids) {
-    if (!ids.length) return [];
-    return prisma.project.findMany({
-      where: { id: { in: ids } },
-      select: { id: true, referenceNumber: true, name: true },
-    });
-  },
 };
 
 module.exports = vendorsRepository;

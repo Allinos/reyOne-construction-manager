@@ -85,7 +85,8 @@ async function computeLedgers(refs, upToMonth) {
   if (dailyRefs.length) {
     const earliest = dailyRefs.map(startOf).sort()[0];
     const window = monthsBetween(earliest, upToMonth);
-    attendance = await prisma.attendanceRecord.findMany({
+    // Profiles that start after the month being viewed have no attendance to read.
+    if (window.length) attendance = await prisma.attendanceRecord.findMany({
       where: {
         OR: dailyRefs.map((p) => ({ personType: p.personType, personId: p.personId })),
         date: { gte: monthRange(window[0]).gte, lt: monthRange(upToMonth).lt },

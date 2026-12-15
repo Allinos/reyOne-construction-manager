@@ -6,7 +6,7 @@ const AppError = require('../../core/errors/AppError');
 const activity = require('../../core/services/activityLog');
 const { notifyMany, notify } = require('../../core/services/notify');
 const { userNames, projectNames } = require('../../core/services/people');
-const { accessibleProjectIds, assertProjectAccess, usersWithPermission } = require('../../core/services/access');
+const { accessibleProjectIds, hasPerm, assertProjectAccess, usersWithPermission } = require('../../core/services/access');
 const { getPagination, buildMeta } = require('../../core/utils/pagination');
 
 const num = (v) => Number(v || 0);
@@ -168,7 +168,7 @@ const materialsService = {
         const paid = payload.paymentStatus === 'CREDIT' ? 0 : amount;
         await prisma.expense.create({
           data: {
-            scope: payload.projectId ? 'PROJECT' : 'COMPANY', projectId: loc(payload.projectId), category: 'Materials',
+            scope: payload.projectId ? 'PROJECT' : 'COMPANY', projectId: loc(payload.projectId), category: 'Material',
             amount: D(amount), amountPaid: D(paid), paymentStatus: payload.paymentStatus === 'CREDIT' ? 'CREDIT' : 'PAID',
             date: row.date, method: payload.method || 'Cash', account: acc, vendorId: payload.vendorId ?? null,
             notes: `${m.name} × ${payload.quantity} ${m.unit}${payload.notes ? ` — ${payload.notes}` : ''}`, createdById: actor.id,
@@ -360,8 +360,8 @@ const materialsService = {
     const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0);
     const [pending, purchases, openPOs, approved] = await Promise.all([
       prisma.materialRequest.count({ where: reqWhere }),
-      prisma.stockMovement.findMany({ where: { type: 'PURCHASE', date: { gte: start } }, select: { quantity: true, rate: true } }),
-      prisma.purchaseOrder.count({ where: { deletedAt: null, status: { in: ['ordered', 'partially_received'] } } }),
+      prisma.stockMovement.findMany({ where: { type: 'PURCHASE', date: { gte: start }, ...(allowed !== null ? { projectId: { in: allowed } } : {}) }, select: { quantity: true, rate: true } }),
+      prisma.purchaseOrder.count({ where: { deletedAt: null, status: { in: ['ordered', 'partially_received'] }, ...(allowed !== null ? { projectId: { in: allowed } } : {}) } }),
       prisma.materialRequest.count({ where: { status: { in: ['approved', 'partially_fulfilled'] }, ...(allowed !== null ? { projectId: { in: allowed } } : {}) } }),
     ]);
     return {
@@ -371,7 +371,8 @@ const materialsService = {
       pendingRequests: pending,
       openPurchaseOrders: openPOs,
       toDispatch: approved,
-      purchaseValueThisMonth: Math.round(purchases.reduce((s, p) => s + num(p.quantity) * num(p.rate), 0) * 100) / 100,
+      // Money only for buyers / finance; site roles see counts.
+      purchaseValueThisMonth: hasPerm(actor, 'materials.manage') || hasPerm(actor, 'finance.read') ? Math.round(purchases.reduce((s, p) => s + num(p.quantity) * num(p.rate), 0) * 100) / 100 : null,
     };
   },
 };

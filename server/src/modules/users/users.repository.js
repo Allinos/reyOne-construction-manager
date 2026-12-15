@@ -65,9 +65,6 @@ const usersRepository = {
     return prisma.user.update({ where: { id }, data: { passwordHash } });
   },
 
-  countByRole(roleId) {
-    return prisma.user.count({ where: { roleId, deletedAt: null } });
-  },
 };
 
 module.exports = { usersRepository, publicSelect };

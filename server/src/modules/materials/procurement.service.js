@@ -17,6 +17,28 @@ const { notify } = require('../../core/services/notify');
 const { projectNames, userNames } = require('../../core/services/people');
 const { accessibleProjectIds, assertProjectAccess } = require('../../core/services/access');
 
+async function settleSiteRequests(projectId, received) {
+  const left = new Map();
+  for (const i of received) left.set(i.materialId, (left.get(i.materialId) || 0) + Number(i.quantity));
+  const open = await prisma.materialRequest.findMany({ where: { projectId, status: { in: ['approved', 'partially_fulfilled'] } }, orderBy: { createdAt: 'asc' } });
+  for (const r of open) {
+    let changed = false;
+    const items = r.items.map((i) => {
+      const want = Number(i.approvedQty ?? i.quantity) - Number(i.fulfilledQty || 0);
+      const have = left.get(i.materialId) || 0;
+      if (want <= 0 || have <= 0) return i;
+      const q = Math.min(want, have);
+      left.set(i.materialId, have - q);
+      changed = true;
+      return { ...i, fulfilledQty: Math.round((Number(i.fulfilledQty || 0) + q) * 1000) / 1000 };
+    });
+    if (!changed) continue;
+    const done = items.every((i) => Number(i.fulfilledQty || 0) >= Number(i.approvedQty ?? i.quantity) - 1e-9);
+    await prisma.materialRequest.update({ where: { id: r.id }, data: { items, status: done ? 'fulfilled' : 'partially_fulfilled' } });
+    notify({ userId: r.requestedById, type: 'materials.request_fulfilled', title: done ? 'Materials delivered to site' : 'Materials partly delivered', message: `Goods for request #${r.id} were received at the site.`, entityType: 'material_request', entityId: r.id });
+  }
+}
+
 const num = (v) => Number(v || 0);
 const r2 = (n) => Math.round(n * 100) / 100;
 const r3 = (n) => Math.round(n * 1000) / 1000;
@@ -196,7 +218,7 @@ const procurement = {
         const due = payload.dueDate || (vendor?.creditDays ? new Date(new Date(date).getTime() + vendor.creditDays * 86400000) : null);
         const exp = await tx.expense.create({
           data: {
-            scope: projectId ? 'PROJECT' : 'COMPANY', projectId, category: 'Materials', amount: D(amount), amountPaid: D(paidNow),
+            scope: projectId ? 'PROJECT' : 'COMPANY', projectId, category: 'Material', amount: D(amount), amountPaid: D(paidNow),
             paymentStatus: paidNow ? 'PAID' : 'CREDIT', date, method: payload.method || 'Credit', account: payload.account || (await defaultAccount()),
             vendorId, billNumber: payload.billNumber || null, dueDate: paidNow ? null : due, purchaseOrderId: po?.id || null,
             notes: `${po ? `${po.number} · ` : ''}${items.map((i) => `${i.name} × ${i.quantity} ${i.unit}`).join(', ')}`.slice(0, 1000),
@@ -222,6 +244,9 @@ const procurement = {
       return grn;
     });
     activity.record({ userId: actor.id, action: 'goods.received', entityType: 'goods_receipt', entityId: result.id, req });
+    // Goods delivered straight to a site settle that site's approved requests
+    // for the same materials (oldest first), so they don't wait for a dispatch.
+    if (projectId) await settleSiteRequests(projectId, items).catch(() => {});
     if (po?.createdById && po.createdById !== actor.id) {
       notify({ userId: po.createdById, type: 'materials.received', title: 'Goods received', message: `${po.number}: ${items.length} material(s) received`, entityType: 'purchase_order', entityId: po.id });
     }

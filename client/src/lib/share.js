@@ -12,12 +12,3 @@ export function waUrl(phone, text) {
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }
 
-// Opens WhatsApp in a new tab. Call `prepare()` inside the click handler and
-// `go(url)` after any await, so pop-up blockers allow it.
-export function waWindow() {
-  const w = window.open('about:blank', '_blank');
-  return {
-    go(url) { if (w) w.location.href = url; else window.location.href = url; },
-    close() { try { w?.close(); } catch { /* ignore */ } },
-  };
-}

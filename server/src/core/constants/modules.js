@@ -23,7 +23,6 @@ const MODULE_CATALOG = [
   { key: 'finance', name: 'Finance', isCore: false, enabled: true, sortOrder: 12, description: 'Project & company finance' },
   { key: 'documents', name: 'Documents', isCore: false, enabled: true, sortOrder: 13, description: 'Document template library & generator' },
   // Invoices & Quotations — retired; folded into the Documents template library.
-  { key: 'invoices', name: 'Invoices & Quotations (legacy)', isCore: false, enabled: false, sortOrder: 23, description: 'Superseded by Documents' },
   { key: 'clients', name: 'Clients', isCore: false, enabled: true, sortOrder: 14, description: 'Client directory & profiles' },
   { key: 'vendors', name: 'Vendors', isCore: false, enabled: true, sortOrder: 15, description: 'Vendors & ledgers' },
   { key: 'workforce', name: 'Workforce', isCore: false, enabled: true, sortOrder: 16, description: 'Contractors, labour, technicians' },

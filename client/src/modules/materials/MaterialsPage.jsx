@@ -552,6 +552,14 @@ function ConsumptionTab({ lookups }) {
   );
 }
 
+// ₹19.5L / ₹1.2Cr — fits a stat tile on a phone.
+const shortMoney = (v) => {
+  const n = Number(v) || 0;
+  if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)}Cr`;
+  if (n >= 1e5) return `₹${(n / 1e5).toFixed(1)}L`;
+  return `₹${Math.round(n).toLocaleString('en-IN')}`;
+};
+
 export default function MaterialsPage() {
   const { can, bootstrap } = useAuth();
   const lookups = useLookups();
@@ -592,7 +600,7 @@ export default function MaterialsPage() {
           <Stat label="Low / out of stock" value={stats.lowStock} tone={stats.lowStock ? 'danger' : 'neutral'} hint="Below reorder level in store" />
           <Stat label="Requests pending" value={stats.pendingRequests} tone={stats.pendingRequests ? 'warning' : 'neutral'} onClick={() => setTab('requests')} hint={stats.toDispatch ? `${stats.toDispatch} approved, to supply` : 'Awaiting approval'} />
           <Stat label="Open purchase orders" value={stats.openPurchaseOrders ?? 0} tone={stats.openPurchaseOrders ? 'info' : 'neutral'} onClick={() => setTab('pos')} hint="Awaiting delivery" />
-          <Stat label="Purchases this month" value={formatMoney(stats.purchaseValueThisMonth, bootstrap?.company?.currency || 'INR')} />
+          {stats.purchaseValueThisMonth != null && <Stat label="Purchases this month" value={shortMoney(stats.purchaseValueThisMonth)} hint={formatMoney(stats.purchaseValueThisMonth, bootstrap?.company?.currency || 'INR')} />}
         </div>
       )}
       <Tabs

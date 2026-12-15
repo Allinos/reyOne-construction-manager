@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { Link } from 'react-router-dom';
+import { Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import Icon from '../components/Icon';
 
@@ -9,7 +11,8 @@ export default function ModuleGuard({ def, children }) {
   const { bootstrap, can } = useAuth();
   const enabled = (bootstrap?.modules || []).some((m) => m.key === (def.moduleKey || def.key));
   const allowed = !def.permission || can(def.permission);
-  if (enabled && allowed) return children;
+  // Sections load on first visit (code splitting) — show a spinner meanwhile.
+  if (enabled && allowed) return <Suspense fallback={<div className="flex justify-center p-16"><Spinner /></div>}>{children}</Suspense>;
   return (
     <div className="mx-auto mt-16 max-w-md text-center">
       <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-brand-700">

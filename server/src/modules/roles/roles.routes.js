@@ -13,7 +13,7 @@ function registerRoutes(router) {
   // Permission catalog — declared before "/:id" so it isn't swallowed by it.
   router.get('/permissions', authorize('roles.read'), asyncHandler(controller.listPermissions));
 
-  router.get('/', authorize('roles.read'), asyncHandler(controller.list));
+  router.get('/', authorize('roles.read', 'users.create', 'users.update'), asyncHandler(controller.list));
   router.get('/:id', authorize('roles.read'), validate({ params: idParam }), asyncHandler(controller.get));
   router.post('/', authorize('roles.create'), validate({ body: createRoleSchema }), asyncHandler(controller.create));
   router.patch(

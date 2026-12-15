@@ -4,7 +4,23 @@ const prisma = require('../../config/prisma');
 const AppError = require('../../core/errors/AppError');
 const activity = require('../../core/services/activityLog');
 const { listPeople, resolvePeople, keyOf, projectNames } = require('../../core/services/people');
-const { assertProjectAccess } = require('../../core/services/access');
+const { assertProjectAccess, accessibleProjectIds } = require('../../core/services/access');
+
+// Who a person may see / mark. null = everyone (company-wide roles). Others:
+// labour posted to their sites (or not posted yet), team members of their
+// projects, and themselves.
+async function peopleScope(actor) {
+  const ids = await accessibleProjectIds(actor);
+  if (ids === null) return null;
+  const [team, wf] = await Promise.all([
+    ids.length ? prisma.projectAssignee.findMany({ where: { projectId: { in: ids } }, select: { userId: true } }) : [],
+    prisma.workforce.findMany({ where: { deletedAt: null, OR: [{ siteProjectId: null }, ...(ids.length ? [{ siteProjectId: { in: ids } }] : [])] }, select: { id: true } }),
+  ]);
+  return { projects: new Set(ids), users: new Set([actor.id, ...team.map((t) => t.userId)]), workforce: new Set(wf.map((w) => w.id)) };
+}
+const inScope = (scope, personType, personId, projectId) => !scope
+  || (projectId != null && scope.projects.has(projectId))
+  || (personType === 'USER' ? scope.users.has(personId) : scope.workforce.has(personId));
 
 const STATUSES = ['present', 'absent', 'half_day', 'leave'];
 const { setting } = require('../../core/services/policy');
@@ -98,13 +114,10 @@ const attendanceService = {
   WEIGHT,
   monthRange,
 
-  people(query) {
-    return listPeople({ type: query.type, forAttendance: true });
-  },
-
   // Everyone with their status for the day (blank when not marked yet).
-  async day(query) {
+  async day(query, actor) {
     const date = toDay(query.date);
+    const scope = await peopleScope(actor);
     const r = await rules();
     const [people, records] = await Promise.all([
       listPeople({ type: query.type, forAttendance: true }),
@@ -113,7 +126,7 @@ const attendanceService = {
     const byKey = new Map(records.map((r) => [keyOf(r.personType, r.personId), r]));
     const projects = await projectNames(records.map((r) => r.projectId));
     const rl = r;
-    let rows = people.map((p) => {
+    let rows = people.filter((p) => inScope(scope, p.personType, p.personId, byKey.get(p.key)?.projectId)).map((p) => {
       const r = byKey.get(p.key);
       return {
         ...p,
@@ -147,6 +160,12 @@ const attendanceService = {
   async saveDay(payload, actor, req) {
     const date = toDay(payload.date);
     if (payload.projectId) await assertProjectAccess(actor, payload.projectId);
+    if (payload.date > todayStr()) throw AppError.badRequest('Attendance cannot be marked for a future date');
+    const scope = await peopleScope(actor);
+    if (scope) {
+      const outside = payload.entries.find((e) => !inScope(scope, e.personType, e.personId, e.projectId ?? payload.projectId));
+      if (outside) throw AppError.forbidden('You can only mark attendance for people at your own sites');
+    }
     let saved = 0;
     let cleared = 0;
     // Labour without an explicit site is booked to their assigned site.
@@ -183,8 +202,9 @@ const attendanceService = {
   },
 
   // Per-person monthly counts.
-  async summary(query) {
+  async summary(query, actor) {
     const range = monthRange(query.month);
+    const scope = await peopleScope(actor);
     const rl = await rules();
     const records = await prisma.attendanceRecord.findMany({
       where: { date: range },
@@ -210,7 +230,7 @@ const attendanceService = {
       ...people,
       ...extraRefs.map((r) => ({ ...r, key: keyOf(r.personType, r.personId), ...(extra.get(keyOf(r.personType, r.personId)) || { name: 'Unknown' }) })),
     ];
-    const rows = all.map((p) => {
+    const rows = all.filter((p) => inScope(scope, p.personType, p.personId)).map((p) => {
       const a = agg.get(p.key) || { present: 0, absent: 0, half_day: 0, leave: 0, late: 0 };
       return { ...p, ...a, daysWorked: a.present + a.half_day * 0.5 };
     });
@@ -291,13 +311,6 @@ const attendanceService = {
     return { id: f.id, data: f.data, caption: f.caption, createdAt: f.createdAt };
   },
 
-  async person(query) {
-    const range = monthRange(query.month);
-    return prisma.attendanceRecord.findMany({
-      where: { personType: query.personType, personId: query.personId, date: range },
-      orderBy: { date: 'asc' },
-    });
-  },
 };
 
 attendanceService.distanceM = distanceM;

@@ -118,34 +118,7 @@ const DEFAULT_SETTINGS = [
     ],
   },
 
-  // Invoices & Quotations
-  { group: 'invoices', key: 'quotation_prefix', value: 'QTN-' },
-  { group: 'invoices', key: 'invoice_prefix', value: 'INV-' },
-  // Per-item GST rate options (%) for the GST invoice template.
-  { group: 'invoices', key: 'gst_rates', value: [0, 5, 12, 18, 28] },
-  {
-    group: 'invoices',
-    key: 'config',
-    value: {
-      companyName: 'reyOne Construction',
-      logoUrl: '',
-      address: '',
-      email: '',
-      phone: '',
-      website: '',
-      gstNumber: '',
-      registrationNumber: '',
-      bankName: '',
-      accountHolder: '',
-      accountNumber: '',
-      ifsc: '',
-      branch: '',
-      upiId: '',
-      signatureUrl: '',
-      terms: 'Payment due within 15 days. Goods once sold will not be taken back.',
-      defaultNotes: 'Thank you for your business.',
-    },
-  },
+
   // Site inspection library (editable from Site Inspection → Library).
   { group: 'inspections', key: 'checklists', value: INSPECTION_LIBRARY },
   { group: 'queries', key: 'categories', value: ['General', 'Design / Drawing', 'Materials', 'Payment', 'Site Issue', 'Client Request'] },
@@ -172,23 +145,34 @@ async function seedPermissions() {
 }
 
 async function seedRoles() {
+  // Owners can change what each built-in role may do, so a re-seed (run on
+  // every update) must not undo that. New roles get the default set; existing
+  // ones only gain permissions that were added to the defaults since the last
+  // seed (tracked in settings: system.role_defaults).
+  const trackRow = await prisma.setting.findUnique({ where: { group_key: { group: 'system', key: 'role_defaults' } } });
+  const tracked = (trackRow && trackRow.value) || {};
   for (const role of DEFAULT_ROLES) {
-    const record = await prisma.role.upsert({
-      where: { key: role.key },
-      update: { name: role.name, description: role.description, isSystem: true },
-      create: { key: role.key, name: role.name, description: role.description, isSystem: true },
-    });
-
     const keys = role.permissions === WILDCARD ? [WILDCARD] : role.permissions;
-    const perms = await prisma.permission.findMany({ where: { key: { in: keys } } });
-
-    // Reset this role's permissions to exactly the seeded set.
-    await prisma.rolePermission.deleteMany({ where: { roleId: record.id } });
-    await prisma.rolePermission.createMany({
-      data: perms.map((p) => ({ roleId: record.id, permissionId: p.id })),
-      skipDuplicates: true,
-    });
+    const existing = await prisma.role.findUnique({ where: { key: role.key } });
+    const record = existing
+      ? await prisma.role.update({ where: { id: existing.id }, data: { isSystem: true } })
+      : await prisma.role.create({ data: { key: role.key, name: role.name, description: role.description, isSystem: true } });
+    let grant = keys;
+    if (existing && role.permissions !== WILDCARD) {
+      const before = tracked[role.key];
+      grant = before ? keys.filter((k) => !before.includes(k)) : []; // first run: keep what is there
+    }
+    if (grant.length) {
+      const perms = await prisma.permission.findMany({ where: { key: { in: grant } } });
+      await prisma.rolePermission.createMany({ data: perms.map((p) => ({ roleId: record.id, permissionId: p.id })), skipDuplicates: true });
+    }
+    tracked[role.key] = keys;
   }
+  await prisma.setting.upsert({
+    where: { group_key: { group: 'system', key: 'role_defaults' } },
+    update: { value: tracked },
+    create: { group: 'system', key: 'role_defaults', value: tracked },
+  });
   console.log(`  ✓ ${DEFAULT_ROLES.length} roles`);
 }
 
@@ -217,6 +201,8 @@ async function seedSettings() {
   }
   console.log(`  ✓ ${DEFAULT_SETTINGS.length} settings`);
   await upgradeInspectionLibrary();
+  // Bills from purchases used "Materials"; the category list says "Material".
+  await prisma.expense.updateMany({ where: { category: 'Materials' }, data: { category: 'Material' } });
 }
 
 // One-time: older installs had five plain-text checklists. Keep them (typed)

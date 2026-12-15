@@ -14,7 +14,7 @@ const GROUPS = [
   { key: 'project_extras', label: 'Project workspace', keys: ['requirements', 'req_text', 'req_forms', 'req_table', 'photo_upload'] },
   { key: 'other', label: 'Other', keys: ['custom_module', 'mobile_app'] },
 ];
-const HIDDEN = new Set(['invoices']); // retired
+const HIDDEN = new Set(['invoices']); // retired module (row may remain in older databases)
 
 export default function ModuleManagerPage({ embedded = false }) {
   const { can, reloadBootstrap } = useAuth();

@@ -54,45 +54,6 @@ const vendorsService = {
     return { success: true };
   },
 
-  // Vendor ledger — purchases, payments, outstanding, and expense history.
-  async ledger(id) {
-    const vendor = await repo.findById(id);
-    if (!vendor) throw AppError.notFound('Vendor not found');
-
-    const [expenses, sums] = await Promise.all([repo.vendorExpenses(id), repo.expenseSums(id)]);
-    const projectIds = [...new Set(expenses.map((e) => e.projectId).filter(Boolean))];
-    const projects = await repo.projectsByIds(projectIds);
-    const projMap = new Map(projects.map((p) => [p.id, p]));
-
-    const totalPurchase = D(sums._sum.amount);
-    const totalPaid = D(sums._sum.amountPaid);
-
-    return {
-      vendor,
-      totals: {
-        purchase: money(totalPurchase),
-        paid: money(totalPaid),
-        outstanding: money(totalPurchase.minus(totalPaid)),
-      },
-      expenses: expenses.map((e) => {
-        const remaining = D(e.amount).minus(D(e.amountPaid));
-        const proj = e.projectId ? projMap.get(e.projectId) : null;
-        return {
-          id: e.id,
-          date: e.date,
-          scope: e.scope,
-          projectId: e.projectId,
-          projectName: proj ? proj.name : null,
-          projectRef: proj ? proj.referenceNumber : null,
-          category: e.category,
-          amount: money(e.amount),
-          amountPaid: money(e.amountPaid),
-          remaining: money(remaining),
-          paymentStatus: e.paymentStatus,
-        };
-      }),
-    };
-  },
 };
 
 module.exports = vendorsService;

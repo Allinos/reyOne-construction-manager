@@ -337,6 +337,7 @@ export default function ProjectFormPage() {
             <Field label="Advance Amount">
               <input type="number" step="0.01" min="0" className="input" placeholder="e.g., 100000" value={form.advanceAmount} onChange={(e) => set('advanceAmount', e.target.value)} />
               {amountPreview(form.advanceAmount) && <p className="mt-1 text-xs font-medium text-brand-600">{amountPreview(form.advanceAmount)}</p>}
+              {!isEdit && <p className="mt-1 text-[11px] text-slate-400">Already received? It is recorded as a payment on the agreement date — don&apos;t enter it again in Finance.</p>}
             </Field>
           </div>
 

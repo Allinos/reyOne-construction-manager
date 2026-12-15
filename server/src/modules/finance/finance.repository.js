@@ -81,9 +81,6 @@ const financeRepository = {
   sumExpenses(where) {
     return prisma.expense.aggregate({ where, _sum: { amount: true } });
   },
-  expensesByAccount(where = {}) {
-    return prisma.expense.groupBy({ by: ['account'], where, _sum: { amount: true } });
-  },
   expensesByCategory(where = {}) {
     return prisma.expense.groupBy({ by: ['category'], where, _sum: { amount: true } });
   },

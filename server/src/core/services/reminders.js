@@ -140,4 +140,4 @@ function startReminders({ intervalMs = 4 * 60 * 60 * 1000, initialDelayMs = 60 *
   timer.unref();
 }
 
-module.exports = { runReminders, startReminders };
+module.exports = { startReminders };

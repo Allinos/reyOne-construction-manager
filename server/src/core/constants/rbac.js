@@ -70,10 +70,6 @@ const PERMISSIONS = [
   { key: 'finance.delete', module: 'finance', action: 'delete', description: 'Delete finance records' },
 
   // Invoices & Quotations (legacy — superseded by Documents)
-  { key: 'invoices.read', module: 'invoices', action: 'read', description: 'View invoices & quotations' },
-  { key: 'invoices.create', module: 'invoices', action: 'create', description: 'Create invoices & quotations' },
-  { key: 'invoices.update', module: 'invoices', action: 'update', description: 'Edit invoices, quotations & config' },
-  { key: 'invoices.delete', module: 'invoices', action: 'delete', description: 'Delete invoices & quotations' },
 
   // Documents (template library)
   { key: 'documents.read', module: 'documents', action: 'read', description: 'View & download documents' },
@@ -114,7 +110,7 @@ const PERMISSIONS = [
 const WILDCARD = '*';
 
 /**
- * Seven default roles. `permissions: '*'` = wildcard (Owner). Others list the
+ * Eight default roles. `permissions: '*'` = wildcard (Owner). Others list the
  * permission keys they receive. Roles are seeded as system roles (undeletable)
  * but more roles can be created at runtime.
  */
@@ -176,7 +172,6 @@ const DEFAULT_ROLES = [
       'queries.read', 'queries.create',
       'finance.read', 'finance.create', 'finance.update', 'finance.delete',
       'projects.read',
-      'invoices.read', 'invoices.create', 'invoices.update', 'invoices.delete',
       'documents.read', 'documents.create', 'documents.update', 'documents.delete',
       'clients.read', 'clients.update',
       'vendors.read', 'vendors.create', 'vendors.update', 'vendors.delete', 'vendors.pay',
@@ -190,6 +185,18 @@ const DEFAULT_ROLES = [
     name: 'Store Manager',
     description: 'Manages materials, stock, procurement and transfers',
     permissions: ['dashboard.read', 'projects.read', 'projects.view_all', 'vendors.read', 'materials.read', 'materials.request', 'materials.manage', 'queries.read', 'queries.create'],
+  },
+  {
+    key: 'inspector',
+    name: 'Quality / Safety Inspector',
+    description: 'Runs site inspections on any project, records issues and follows them up',
+    permissions: [
+      'dashboard.read', 'projects.read', 'projects.view_all',
+      'inspections.read', 'inspections.manage',
+      'queries.read', 'queries.create',
+      'documents.read', 'documents.create',
+      'requirements.read',
+    ],
   },
   {
     key: 'employee',

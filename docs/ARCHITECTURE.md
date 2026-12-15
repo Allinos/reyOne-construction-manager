@@ -63,8 +63,9 @@ A module is a self-contained folder under `server/src/modules/<key>/` with:
   template, so editing a template never rewrites historical projects.
 - **Custom fields**: standard fields are real columns; client-specific fields
   live in a `custom_fields` JSON column governed by `field_definitions`.
-- **Attachments** use one polymorphic table (`entity_type`, `entity_id`) so
-  the future File Manager attaches to any module without a migration.
+- **Files** (photos, bills, evidence) use one polymorphic table, `stored_files`
+  (`entity_type`, `entity_id`, optional `tag`), so any module can attach files
+  without a migration.
 
 ## 6. Cross-cutting Standards
 

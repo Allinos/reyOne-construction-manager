@@ -181,7 +181,7 @@ export default function PaymentsPage({ search = '' }) {
                     <td className="px-4 py-3 font-medium text-green-700">{formatMoney(p.amount, currency)}</td>
                     <td className="px-4 py-3 text-slate-500">{formatDate(p.date)}</td>
                     <td className="px-4 py-3 text-slate-600">{p.method}</td>
-                    <td className="px-4 py-3 text-slate-600">{p.account}</td>
+                    <td className="px-4 py-3 text-slate-600">{accounts.find((a) => a.key === p.account)?.name || p.account}</td>
                     <td className="px-4 py-3 text-slate-500">
                       {p.notes ? (
                         <span className="block max-w-[220px] truncate" title={p.notes}>{p.notes}</span>

@@ -12,7 +12,6 @@ export const createExpense = (body) => unwrap(api.post('/finance/expenses', body
 export const updateExpense = (id, body) => unwrap(api.patch(`/finance/expenses/${id}`, body));
 export const deleteExpense = (id) => unwrap(api.delete(`/finance/expenses/${id}`));
 
-export const getAccounts = () => unwrap(api.get('/finance/accounts'));
 export const getOverview = (params) => unwrap(api.get('/finance/overview', { params }));
 export const getAnalytics = () => unwrap(api.get('/finance/analytics'));
 export const getExpenseStats = (month) => unwrap(api.get('/finance/expense-stats', { params: { month } }));

@@ -303,4 +303,4 @@ function startScheduler() {
   timer.unref?.();
 }
 
-module.exports = { state, save, status, authUrl, finishAuth, disconnect, runNow, startScheduler, SCOPES };
+module.exports = { state, save, status, authUrl, finishAuth, disconnect, runNow, startScheduler };

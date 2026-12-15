@@ -131,7 +131,7 @@ async function insights(actor) {
         overdue,
         upcoming,
       };
-      if (overdue.length) out.attention.push({ kind: 'late_projects', count: overdue.length, label: `${overdue.length} project(s) past target completion`, to: '/projects', tone: 'red' });
+      if (overdue.length && can('projects.update')) out.attention.push({ kind: 'late_projects', count: overdue.length, label: `${overdue.length} project(s) past target completion`, to: '/projects', tone: 'red' });
     })());
   }
 
@@ -162,11 +162,15 @@ async function insights(actor) {
   // --- attendance today ---
   if (on.has('attendance') && can('attendance.read')) {
     tasks.push((async () => {
-      const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
+      const n = new Date(); // server-local day, as attendance is marked
+      const today = new Date(`${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}T00:00:00.000Z`);
+      // Site roles see only their own sites; company-wide roles see everyone.
+      const scoped = allowed !== null;
+      const team = scoped && allowed.length ? (await prisma.projectAssignee.findMany({ where: { projectId: { in: allowed } }, select: { userId: true } })).map((r) => r.userId) : [];
       const [records, users, wf] = await Promise.all([
-        prisma.attendanceRecord.groupBy({ by: ['status'], where: { date: today }, _count: { _all: true } }),
-        prisma.user.count({ where: { deletedAt: null, status: 'ACTIVE', staffType: 'EMPLOYEE' } }),
-        prisma.workforce.count({ where: { deletedAt: null, status: 'ACTIVE', trackAttendance: true } }),
+        prisma.attendanceRecord.groupBy({ by: ['status'], where: { date: today, ...(scoped ? { projectId: { in: allowed } } : {}) }, _count: { _all: true } }),
+        prisma.user.count({ where: { deletedAt: null, status: 'ACTIVE', staffType: 'EMPLOYEE', ...(scoped ? { id: { in: [...new Set(team)] } } : {}) } }),
+        prisma.workforce.count({ where: { deletedAt: null, status: 'ACTIVE', trackAttendance: true, ...(scoped ? { siteProjectId: { in: allowed } } : {}) } }),
       ]);
       const c = { present: 0, half_day: 0, absent: 0, leave: 0 };
       for (const r of records) c[r.status] = r._count._all;

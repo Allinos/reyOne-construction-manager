@@ -1,22 +1,26 @@
+import { lazy } from 'react';
+
+// Each section is its own download (except the dashboard, the first page),
+// so the app opens fast and loads a module when it is first visited.
 import DashboardPage from '../modules/dashboard/DashboardPage';
-import ProjectsModule from '../modules/projects/ProjectsModule';
-import FinanceModule from '../modules/finance/FinanceModule';
-import ExpensesPage from '../modules/finance/ExpensesPage';
-import UsersPage from '../modules/users/UsersPage';
-import RolesPage from '../modules/roles/RolesPage';
-import SettingsModule from '../modules/settings/SettingsModule';
-import ModuleManagerPage from '../modules/modulemanager/ModuleManagerPage';
-import ActivityPage from '../modules/activity/ActivityPage';
-import DocumentsModule from '../modules/documents/DocumentsModule';
-import VendorsModule from '../modules/vendors/VendorsModule';
-import ClientsModule from '../modules/clients/ClientsModule';
-import WorkforcePage from '../modules/workforce/WorkforcePage';
-import CustomModulePage from '../modules/custom_module/CustomModulePage';
-import AttendancePage from '../modules/attendance/AttendancePage';
-import PayrollPage from '../modules/payroll/PayrollPage';
-import MaterialsPage from '../modules/materials/MaterialsPage';
-import InspectionsModule from '../modules/inspections/InspectionsModule';
-import QueriesPage from '../modules/queries/QueriesPage';
+const ProjectsModule = lazy(() => import('../modules/projects/ProjectsModule'));
+const FinanceModule = lazy(() => import('../modules/finance/FinanceModule'));
+const ExpensesPage = lazy(() => import('../modules/finance/ExpensesPage'));
+const UsersPage = lazy(() => import('../modules/users/UsersPage'));
+const RolesPage = lazy(() => import('../modules/roles/RolesPage'));
+const SettingsModule = lazy(() => import('../modules/settings/SettingsModule'));
+const ModuleManagerPage = lazy(() => import('../modules/modulemanager/ModuleManagerPage'));
+const ActivityPage = lazy(() => import('../modules/activity/ActivityPage'));
+const DocumentsModule = lazy(() => import('../modules/documents/DocumentsModule'));
+const VendorsModule = lazy(() => import('../modules/vendors/VendorsModule'));
+const ClientsModule = lazy(() => import('../modules/clients/ClientsModule'));
+const WorkforcePage = lazy(() => import('../modules/workforce/WorkforcePage'));
+const CustomModulePage = lazy(() => import('../modules/custom_module/CustomModulePage'));
+const AttendancePage = lazy(() => import('../modules/attendance/AttendancePage'));
+const PayrollPage = lazy(() => import('../modules/payroll/PayrollPage'));
+const MaterialsPage = lazy(() => import('../modules/materials/MaterialsPage'));
+const InspectionsModule = lazy(() => import('../modules/inspections/InspectionsModule'));
+const QueriesPage = lazy(() => import('../modules/queries/QueriesPage'));
 
 // Frontend module registry — mirrors the backend modules. `section` groups the
 // item in the sidebar; `hidden` keeps a routed module out of the nav (used for

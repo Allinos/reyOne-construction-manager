@@ -18,7 +18,6 @@ const punchSchema = z.object({
 
 module.exports = {
   punchSchema,
-  peopleQuery: z.object({ type: personType.optional() }),
   dayQuery: z.object({ date: day, type: personType.optional(), projectId: z.coerce.number().int().positive().optional() }),
   saveDaySchema: z.object({
     date: day,
@@ -34,5 +33,4 @@ module.exports = {
     })).max(1000),
   }),
   summaryQuery: z.object({ month, type: personType.optional() }),
-  personQuery: z.object({ month, personType, personId: z.coerce.number().int().positive() }),
 };

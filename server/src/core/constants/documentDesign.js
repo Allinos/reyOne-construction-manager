@@ -201,4 +201,4 @@ function catalog() {
   return { designs: DESIGNS, palettes: PALETTES, fonts: FONTS.map(({ key, name }) => ({ key, name })), defaults: DEFAULTS };
 }
 
-module.exports = { DESIGNS, PALETTES, FONTS, DEFAULTS, resolveDesign, designCss, catalog, normHex };
+module.exports = { resolveDesign, designCss, catalog };

@@ -29,7 +29,6 @@ function registerRoutes(router) {
 
   router.get('/', authorize('vendors.read'), validate({ query: listQuery }), asyncHandler(controller.list));
   router.get('/:id', authorize('vendors.read'), validate({ params: idParam }), asyncHandler(controller.get));
-  router.get('/:id/ledger', authorize('vendors.read'), validate({ params: idParam }), asyncHandler(controller.ledger));
   // Material purchase history from the inventory ledger.
   router.get('/:id/purchases', authorize('vendors.read'), validate({ params: idParam }), asyncHandler(async (req, res) => {
     const rows = await prisma.stockMovement.findMany({ where: { vendorId: req.params.id, type: 'PURCHASE' }, orderBy: [{ date: 'desc' }, { id: 'desc' }], take: 300 });
