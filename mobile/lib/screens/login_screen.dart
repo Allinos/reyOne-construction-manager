@@ -24,6 +24,20 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _error;
   bool _connected = Api.I.baseUrl.isNotEmpty;
 
+  // Server address baked in at build time (--dart-define=DEFAULT_SERVER=...).
+  // On first open the app connects to it by itself; people can still change
+  // the company with "Change".
+  static const _defaultServer = String.fromEnvironment('DEFAULT_SERVER');
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_connected && _defaultServer.isNotEmpty) {
+      _code.text = _defaultServer;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _connect(_defaultServer));
+    }
+  }
+
   Future<void> _connect(String raw) async {
     final parsed = parseConnection(raw);
     if (parsed == null) {

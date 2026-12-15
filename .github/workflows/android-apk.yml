@@ -77,8 +77,13 @@ jobs:
 
       - run: flutter analyze --no-fatal-infos
 
+      # Server the app connects to on first open. Set the repository variable
+      # DEFAULT_SERVER (Settings → Secrets and variables → Actions → Variables)
+      # to change it; the fallback below is the temporary test server.
       - name: Build APK
-        run: flutter build apk --release --build-number=${{ github.run_number }}
+        env:
+          DEFAULT_SERVER: ${{ vars.DEFAULT_SERVER || 'http://66.116.232.246:4000' }}
+        run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=DEFAULT_SERVER=$DEFAULT_SERVER
 
       - name: Name the APK
         id: apk
