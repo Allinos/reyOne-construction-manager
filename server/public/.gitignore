@@ -1,4 +1,3 @@
-# Ignore built frontend assets dropped here; keep the folder + docs tracked.
+# Built web app (npm run build) — generated, not tracked.
 *
 !.gitignore
-!README.md

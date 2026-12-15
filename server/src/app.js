@@ -23,7 +23,10 @@ const { mobileEnabled } = require('./core/services/push');
 async function createApp() {
   const app = express();
 
-  app.use(helmet());
+  // One-port development (npm run dev at the project root) serves the React
+  // app through Vite inside this server; Vite's hot-reload script is inline.
+  const webDev = process.env.WEB_DEV === '1';
+  app.use(helmet(webDev ? { contentSecurityPolicy: false } : undefined));
   app.use(cors({ origin: env.clientOrigin, credentials: true, allowedHeaders: ['Content-Type', 'Authorization', 'X-Client'] }));
   app.use(express.json({ limit: '12mb' }));
   app.use(express.urlencoded({ extended: true }));
@@ -92,9 +95,13 @@ async function createApp() {
   // Mount enabled modules under the API prefix.
   await mountModules(app, env.apiPrefix);
 
-  // Serve a static frontend from server/public (drop a built React app here).
+  // Website and API on one port.
+  // - Development: Vite middleware (attached in index.js once the HTTP
+  //   server exists, so hot reload shares this port).
+  // - Production: the built app in server/public (`npm run build` at the root).
+  app.use((req, res, next) => (app.locals.webDev ? app.locals.webDev(req, res, next) : next()));
   const publicDir = path.join(__dirname, '..', 'public');
-  if (fs.existsSync(publicDir)) {
+  if (!webDev && fs.existsSync(publicDir)) {
     app.use(express.static(publicDir));
     // SPA fallback: non-API GET requests return index.html when present.
     app.get('*', (req, res, next) => {
