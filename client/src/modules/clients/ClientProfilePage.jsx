@@ -5,24 +5,16 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, formatDate } from '../../lib/format';
-import { PageHeader, Card, FullPageLoader, Alert, StatusBadge } from '../../components/ui';
+import { PageHeader, Card, PageLoader, Alert, StatusBadge, Stat } from '../../components/ui';
 import Modal from '../../components/Modal';
 import Icon from '../../components/Icon';
 import { ClientAccount, ClientNotes, ClientDocuments } from './ClientExtras';
 
-function Stat({ label, value, accent }) {
-  return (
-    <Card className="flex flex-col gap-1">
-      <span className="text-sm text-slate-500">{label}</span>
-      <span className={`text-2xl font-semibold ${accent || 'text-slate-800 dark:text-slate-100'}`}>{value}</span>
-    </Card>
-  );
-}
 function Info({ label, value }) {
   return (
-    <div className="flex gap-2 text-sm">
-      <span className="text-slate-500">{label}:</span>
-      <span className="font-medium text-slate-700 dark:text-slate-200">{value || '—'}</span>
+    <div className="grid grid-cols-[7.5rem_1fr] gap-2 text-sm">
+      <span className="text-slate-500">{label}</span>
+      <span className="min-w-0 break-words font-medium text-slate-700 dark:text-slate-200">{value || '—'}</span>
     </div>
   );
 }
@@ -72,48 +64,49 @@ export default function ClientProfilePage() {
   };
 
   if (error) return <Alert>{error}</Alert>;
-  if (!client) return <FullPageLoader />;
+  if (!client) return <PageLoader className="min-h-[50vh]" />;
 
   return (
     <div>
       <PageHeader
+        back="/clients"
         title={client.name}
-        subtitle="Client profile"
-        actions={
-          <div className="flex gap-2">
-            <button className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-white hover:bg-brand-400" onClick={() => navigate('/clients')} aria-label="Back">
-              <Icon name="arrowLeft" className="h-4 w-4" />
-            </button>
+        subtitle={[client.contactPerson, client.phone].filter(Boolean).join(' · ') || 'Client profile'}
+        actions={(
+          <>
+            {can('documents.create') && <Link to={`/documents/new?clientId=${client.id}`} className="btn-secondary"><Icon name="documents" className="h-4 w-4" /> New document</Link>}
+            {can('projects.create') && <Link to={`/projects/new?clientId=${client.id}`} className="btn-secondary"><Icon name="add" className="h-4 w-4" /> New project</Link>}
             {can('clients.update') && (
-              <button className="btn-secondary" onClick={() => setEdit({ contactPerson: client.contactPerson || '', phone: client.phone || '', email: client.email || '', gstNumber: client.gstNumber || '', address: client.address || '' })}>
-                Edit
+              <button className="btn-primary" onClick={() => setEdit({ contactPerson: client.contactPerson || '', phone: client.phone || '', email: client.email || '', gstNumber: client.gstNumber || '', address: client.address || '' })}>
+                <Icon name="edit" className="h-4 w-4" /> Edit
               </button>
             )}
-          </div>
-        }
+          </>
+        )}
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat label="Total Projects" value={client.totalProjects} />
-        <Stat label="Active Projects" value={client.activeProjects} accent="text-blue-600" />
-        <Stat label="Completed" value={client.completedProjects} accent="text-green-600" />
-      </div>
-
-      <Card className="mt-6">
-        <h3 className="mb-3 font-semibold text-slate-700 dark:text-slate-200">Contact Information</h3>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-          <Info label="Contact Person" value={client.contactPerson} />
-          <Info label="Phone" value={client.phone} />
-          <Info label="Email" value={client.email} />
-          <Info label="GST Number" value={client.gstNumber} />
-          <Info label="Address" value={client.address} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-1">
+          <h3 className="mb-3 text-sm font-semibold text-slate-800 dark:text-slate-100">Contact</h3>
+          <div className="space-y-2">
+            <Info label="Contact person" value={client.contactPerson} />
+            <Info label="Phone" value={client.phone} />
+            <Info label="Email" value={client.email} />
+            <Info label="GST number" value={client.gstNumber} />
+            <Info label="Address" value={client.address} />
+          </div>
+        </Card>
+        <div className="grid grid-cols-3 gap-3 lg:col-span-2 lg:content-start">
+          <Stat label="Total projects" value={client.totalProjects} />
+          <Stat label="Active" value={client.activeProjects} tone="info" />
+          <Stat label="Completed" value={client.completedProjects} tone="success" />
         </div>
-      </Card>
+      </div>
 
       <ClientAccount clientId={Number(id)} />
 
       <Card className="mt-6 !p-0 overflow-hidden">
-        <div className="border-b border-cream-300 px-5 py-3 font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">Projects</div>
+        <div className="section-head border-b border-slate-200 dark:border-slate-700"><h3 className="section-title">Projects</h3></div>
         {client.projects.length === 0 ? (
           <p className="p-6 text-sm text-slate-400">No projects.</p>
         ) : (

@@ -5,3 +5,4 @@ export const listClients = (params) =>
 export const getClient = (id) => unwrap(api.get(`/clients/${id}`));
 export const updateClient = (id, body) => unwrap(api.patch(`/clients/${id}`, body));
 export const deleteClient = (id) => unwrap(api.delete(`/clients/${id}`));
+export const createClient = (body) => unwrap(api.post('/clients', body));

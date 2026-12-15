@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 // Small shared UI building blocks reused across every module.
 import { statusBadgeClass } from '../lib/status';
 
@@ -67,12 +68,19 @@ export function FullPageLoader() {
   );
 }
 
-export function PageHeader({ title, subtitle, actions }) {
+export function PageHeader({ title, subtitle, actions, back }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-[22px] font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-[13px] text-slate-400">{subtitle}</p>}
+      <div className="flex min-w-0 items-start gap-3">
+        {back && (
+          <Link to={back} className="btn-secondary mt-0.5 h-9 w-9 shrink-0 p-0" title="Back" aria-label="Back">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+          </Link>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-[13px] text-slate-500">{subtitle}</p>}
+        </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

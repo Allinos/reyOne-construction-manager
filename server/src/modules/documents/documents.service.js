@@ -30,7 +30,31 @@ async function brandingContext() {
   return { company: company || {}, branding: branding || {} };
 }
 
+// Short prefix for a template's numbers: from its "… No." label (Invoice No. →
+// INV) or, for generic labels, the template name's initials (Work Order → WO).
+const PREFIX = { invoice: 'INV', quotation: 'QTN', proforma_invoice: 'PI', receipt: 'RCPT', credit_note: 'CN', purchase_order: 'PO', work_order: 'WO', delivery_challan: 'DC', goods_received_note: 'GRN', daily_progress_report: 'DPR', ra_bill: 'RA' };
+function prefixFor(tpl) {
+  if (PREFIX[tpl.key]) return PREFIX[tpl.key];
+  const words = tpl.name.replace(/\([^)]*\)/g, ' ').split(/[^A-Za-z]+/).filter((w) => w && !/^(of|and|the|for|to)$/i.test(w));
+  return words.map((w) => w[0].toUpperCase()).join('').slice(0, 4) || 'DOC';
+}
+// Indian financial year (April–March), e.g. 2026-27.
+function financialYear(d = new Date()) {
+  const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
+}
+
 const documentsService = {
+  // Next free number for this template in the current financial year.
+  async nextNumber(templateKey) {
+    const tpl = getTemplate(templateKey);
+    if (!tpl) throw AppError.notFound('Template not found');
+    const base = `${prefixFor(tpl)}/${financialYear()}/`;
+    const rows = await prisma.generatedDocument.findMany({ where: { reference: { startsWith: base } }, select: { reference: true } });
+    const max = rows.reduce((m, r) => Math.max(m, Number(String(r.reference).slice(base.length)) || 0), 0);
+    return { reference: `${base}${String(max + 1).padStart(3, '0')}` };
+  },
+
   catalog() {
     return { categories: CATEGORIES, templates: listTemplates() };
   },

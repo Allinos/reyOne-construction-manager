@@ -1,5 +1,7 @@
 'use strict';
 
+const { z } = require('zod');
+
 const service = require('./documents.service');
 const { ok } = require('../../core/http/response');
 const controller = require('./documents.controller');
@@ -22,6 +24,8 @@ function registerRoutes(router) {
   // Template library (static paths before "/:id").
   router.get('/designs', authorize('documents.read'), asyncHandler(controller.designs));
   router.get('/templates', authorize('documents.read'), asyncHandler(controller.catalog));
+  // Next document number for a template, e.g. INV/2026-27/004 (per financial year).
+  router.get('/next-number', authorize('documents.create'), validate({ query: z.object({ templateKey: z.string().min(1).max(60) }) }), asyncHandler(async (req, res) => ok(res, await service.nextNumber(req.query.templateKey))));
   router.get('/templates/:key', authorize('documents.read'), validate({ params: keyParam }), asyncHandler(controller.template));
 
   // Live preview of arbitrary data (create flow / gallery).

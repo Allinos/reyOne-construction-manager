@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import api from '../../lib/api';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getProject, createProject, updateProject, getFieldDefs, listClients, lastReference } from './api';
 import FieldConfigModal from './FieldConfigModal';
@@ -145,6 +146,16 @@ export default function ProjectFormPage() {
     } else {
       // Create mode: load existing clients and the last generated reference.
       listClients().then(setClients).catch(() => {});
+      // Opened from a client's profile: start with that client chosen.
+      const presetClient = new URLSearchParams(window.location.search).get('clientId');
+      if (presetClient) {
+        api.get(`/clients/${presetClient}`).then((r) => {
+          const c = r.data.data;
+          if (!c) return;
+          setClientMode('existing');
+          setForm((f) => ({ ...f, clientName: c.name || '', clientPhone: c.phone || '', clientEmail: c.email || '', clientAddress: c.address || '' }));
+        }).catch(() => {});
+      }
       lastReference().then(setLastRef).catch(() => {});
       setSelectedStages([...phaseTemplates]); // all predefined stages selected by default
     }

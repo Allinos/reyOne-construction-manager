@@ -1,12 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import ExcelMenu from '../../components/ExcelTools';
 import { useNavigate } from 'react-router-dom';
-import { listClients, updateClient, deleteClient } from './api';
+import { listClients, updateClient, deleteClient, createClient } from './api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
-import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert, PageLoader, SearchInput } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert, PageLoader, SearchInput, Toolbar } from '../../components/ui';
 import Modal from '../../components/Modal';
 
 const blankForm = { contactPerson: '', phone: '', email: '', address: '', gstNumber: '' };
@@ -56,8 +56,14 @@ export default function ClientsPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      await updateClient(modal.id, modal.form);
-      toast.success('Client updated');
+      if (modal.id) {
+        await updateClient(modal.id, modal.form);
+        toast.success('Client updated');
+      } else {
+        const c = await createClient(modal.form);
+        toast.success('Client added');
+        navigate(`/clients/${c.id}`);
+      }
       setModal(null);
       load();
     } catch (err) {
@@ -79,53 +85,70 @@ export default function ClientsPage() {
     }
   };
 
+  const initials = (n) => (n || '?').split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
+
   return (
     <div>
-      <PageHeader title="Clients" subtitle="All clients across projects" actions={<ExcelMenu dataset="clients" onImported={load} />} />
+      <PageHeader
+        title="Clients"
+        subtitle="Everyone you build for, with their projects and contact details"
+        actions={(
+          <>
+            <ExcelMenu dataset="clients" onImported={load} />
+            {can('clients.update') && <button className="btn-primary" onClick={() => setModal({ id: null, name: '', form: { ...blankForm, name: '' } })}>+ Add client</button>}
+          </>
+        )}
+      />
 
-      <Card className="mb-4">
-        <SearchInput className="min-w-[220px] flex-1" placeholder="Search clients…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-      </Card>
+      <Toolbar>
+        <SearchInput placeholder="Search name, phone or email…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+      </Toolbar>
 
       {error && <Alert>{error}</Alert>}
 
       <Card className="!p-0 overflow-hidden">
-        {loading ? (
+        {loading && !result.items.length ? (
           <PageLoader />
         ) : result.items.length === 0 ? (
-          <div className="p-6"><EmptyState title="No clients yet" hint="Clients appear here once projects are created." /></div>
+          <div className="p-6"><EmptyState title={search ? 'No clients match' : 'No clients yet'} hint={search ? 'Try another name or number.' : 'Add a client here, or they are added automatically when you create a project.'} /></div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="table-base">
               <thead className="table-head">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Client</th>
-                  <th className="px-4 py-3 font-medium">Phone</th>
-                  <th className="px-4 py-3 font-medium">Email</th>
-                  <th className="px-4 py-3 font-medium">GST</th>
-                  <th className="px-4 py-3 text-right font-medium">Actions</th>
-                  <th className="px-4 py-3 text-center font-medium">Projects</th>
+                  <th>Client</th>
+                  <th>Phone</th>
+                  <th className="hidden md:table-cell">Email</th>
+                  <th className="hidden lg:table-cell">GST</th>
+                  <th>Projects</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cream-200">
+              <tbody>
                 {result.items.map((c) => (
-                  <tr key={c.id} className="hover:bg-cream-100">
-                    <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">
-                      <button className="text-left hover:underline" onClick={() => navigate(`/clients/${c.id}`)}>{c.name}</button>
+                  <tr key={c.id} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60" onClick={() => navigate(`/clients/${c.id}`)}>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700">{initials(c.name)}</span>
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-slate-800 dark:text-slate-100">{c.name}</p>
+                          {c.contactPerson && <p className="truncate text-xs text-slate-500">{c.contactPerson}</p>}
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{c.phone || '—'}</td>
-                    <td className="px-4 py-3 text-slate-600">{c.email || '—'}</td>
-                    <td className="px-4 py-3 text-slate-600">{c.gstNumber || '—'}</td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <td className="whitespace-nowrap text-slate-600 dark:text-slate-300">{c.phone || '—'}</td>
+                    <td className="hidden text-slate-600 md:table-cell dark:text-slate-300">{c.email || '—'}</td>
+                    <td className="hidden text-slate-600 lg:table-cell dark:text-slate-300">{c.gstNumber || '—'}</td>
+                    <td>
+                      <div className="flex flex-wrap gap-1.5">
+                        {c.activeProjects > 0 && <span className="badge bg-blue-50 text-blue-700">{c.activeProjects} active</span>}
+                        {c.completedProjects > 0 && <span className="badge bg-emerald-50 text-emerald-700">{c.completedProjects} done</span>}
+                        {!c.totalProjects && <span className="text-xs text-slate-400">None yet</span>}
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
                       {can('clients.update') && <button className="pill-edit" onClick={() => openEdit(c)}>Edit</button>}
                       {can('clients.delete') && <button className="pill-delete ml-2" onClick={() => remove(c)}>Delete</button>}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-center gap-3 text-xs">
-                        <span className="text-slate-500">Total <b className="text-slate-800 dark:text-slate-100">{c.totalProjects}</b></span>
-                        <span className="text-slate-500">Active <b className="text-blue-600">{c.activeProjects}</b></span>
-                        <span className="text-slate-500">Done <b className="text-green-600">{c.completedProjects}</b></span>
-                      </div>
                     </td>
                   </tr>
                 ))}
@@ -139,7 +162,7 @@ export default function ClientsPage() {
       <Modal
         open={Boolean(modal)}
         onClose={() => setModal(null)}
-        title={modal ? `Edit ${modal.name}` : 'Edit Client'}
+        title={modal?.id ? `Edit ${modal.name}` : 'Add client'}
         footer={
           <>
             <button className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
@@ -149,6 +172,12 @@ export default function ClientsPage() {
       >
         {modal && (
           <form id="client-form" onSubmit={save} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {!modal.id && (
+              <div className="sm:col-span-2">
+                <label className="label" htmlFor="cl-name">Client name *</label>
+                <input id="cl-name" className="input" required autoFocus placeholder="e.g., Sharma Residence or Green Park Ltd" value={modal.form.name} onChange={(e) => setField('name', e.target.value)} />
+              </div>
+            )}
             <div>
               <label className="label">Contact Person</label>
               <input className="input" value={modal.form.contactPerson} onChange={(e) => setField('contactPerson', e.target.value)} />

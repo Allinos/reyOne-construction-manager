@@ -427,6 +427,7 @@ export default function ProjectDetailPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canEdit && <StatusSelect value={project.status} statuses={statuses} onChange={changeStatus} className="w-40" />}
+          {can('documents.create') && <Link to={`/documents?tab=templates&projectId=${id}`} className="btn-secondary" title="Create an invoice, quotation, DPR… for this project"><Icon name="documents" className="h-4 w-4" /> Document</Link>}
           {canEdit && <button className="btn-secondary" onClick={openProjectEmp}><Icon name="users" className="h-4 w-4" /> Assign</button>}
           {canEdit && <Link to={`/projects/${id}/edit`} className="btn-secondary"><Icon name="edit" className="h-4 w-4" /> Edit</Link>}
           {can('projects.delete') && (

@@ -4,7 +4,7 @@ import api, { unwrap, errorMessage } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatMoney, formatDate, formatDateTime } from '../../lib/format';
-import { Card, Spinner, PageLoader } from '../../components/ui';
+import { Card, Spinner, PageLoader, Stat } from '../../components/ui';
 import Attachments from '../../components/Attachments';
 import InstallmentStatus from '../finance/InstallmentStatus';
 import { getReceipt } from '../finance/accountsApi';
@@ -21,22 +21,21 @@ export function ClientAccount({ clientId }) {
   const [data, setData] = useState(null);
   useEffect(() => { unwrap(api.get(`/clients/${clientId}/account`)).then(setData).catch(() => setData({ restricted: true })); }, [clientId]);
   if (!can('finance.read')) return null;
-  if (!data) return <PageLoader />;
-  if (data.restricted) return null;
+  if (data?.restricted) return null;
   const receipt = async (id) => { try { const { html } = await getReceipt(id); printHtml(html); } catch (e) { alert(errorMessage(e)); } };
 
   return (
     <>
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="card px-4 py-3"><p className="text-xs text-slate-500">Total contract value</p><p className="text-lg font-semibold">{money(data.totals.value)}</p></div>
-        <div className="card px-4 py-3"><p className="text-xs text-slate-500">Collected</p><p className="text-lg font-semibold text-green-600">{money(data.totals.received)}</p></div>
-        <div className="card px-4 py-3"><p className="text-xs text-slate-500">Outstanding</p><p className="text-lg font-semibold text-red-600">{money(data.totals.outstanding)}</p></div>
-        <div className="card px-4 py-3"><p className="text-xs text-slate-500">Overdue</p><p className={`text-lg font-semibold ${data.totals.overdue ? 'text-red-700' : ''}`}>{money(data.totals.overdue)}</p></div>
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Total contract value" value={data && money(data.totals.value)} />
+        <Stat label="Collected" value={data && money(data.totals.received)} tone="success" />
+        <Stat label="Outstanding" value={data && money(data.totals.outstanding)} tone="danger" />
+        <Stat label="Overdue" value={data && money(data.totals.overdue)} tone={data?.totals.overdue ? 'danger' : 'neutral'} />
       </div>
 
-      {data.projects.some((p) => p.installments.length) && (
+      {data?.projects.some((p) => p.installments.length) && (
         <Card className="mt-6 !p-0 overflow-hidden">
-          <div className="border-b border-cream-300 px-5 py-3 font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">Payment Schedule</div>
+          <div className="section-head border-b border-slate-200 font-semibold text-slate-800 dark:border-slate-700 dark:text-slate-100">Payment Schedule</div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="table-head"><tr><th className="px-4 py-2">Project</th><th className="px-3 py-2">Installment</th><th className="px-3 py-2">Due</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2 text-right">Balance</th><th className="px-3 py-2">Status</th></tr></thead>
@@ -58,8 +57,8 @@ export function ClientAccount({ clientId }) {
       )}
 
       <Card className="mt-6 !p-0 overflow-hidden">
-        <div className="border-b border-cream-300 px-5 py-3 font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">Collection History</div>
-        {data.payments.length === 0 ? <p className="p-5 text-sm text-slate-400">No payments received yet.</p> : (
+        <div className="section-head border-b border-slate-200 font-semibold text-slate-800 dark:border-slate-700 dark:text-slate-100">Collection History</div>
+        {!data ? <PageLoader className="min-h-[120px]" /> : data.payments.length === 0 ? <p className="p-5 text-sm text-slate-400">No payments received yet.</p> : (
           <div className="max-h-96 overflow-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10 table-head"><tr><th className="px-4 py-2">Date</th><th className="px-3 py-2">Project</th><th className="px-3 py-2">Method</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2" /></tr></thead>

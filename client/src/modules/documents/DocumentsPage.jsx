@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -7,15 +7,9 @@ import { errorMessage } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import { PageHeader, Spinner, EmptyState, Pagination, Alert, Tabs, PageLoader, SearchInput } from '../../components/ui';
 import Icon from '../../components/Icon';
-import Modal from '../../components/Modal';
-import SearchSelect from '../../components/SearchSelect';
 import Select from '../../components/Select';
-import {
-  getCatalog, getTemplate, previewDocument, listDocuments, renderDocument, deleteDocument,
-  listProjectsForDocs, listClientsForDocs, listVendorsForDocs,
-} from './api';
+import { getCatalog, getTemplate, previewDocument, listDocuments, renderDocument, deleteDocument, getProjectForDocs, getClientForDocs } from './api';
 import { printHtml } from './print';
-import DocumentFormModal from './DocumentFormModal';
 import PreviewModal, { sampleData } from './PreviewModal';
 import ShareModal from './ShareModal';
 
@@ -80,126 +74,6 @@ function TemplateGallery({ catalog, canCreate, onUse, onPreview }) {
   );
 }
 
-// "Create Document" — pick who it's for (project or client) and a template.
-function CreateDocumentModal({ open, catalog, onClose, onContinue, preset }) {
-  const [forType, setForType] = useState('project');
-  const [projects, setProjects] = useState([]);
-  const [clients, setClients] = useState([]);
-  const [projectId, setProjectId] = useState('');
-  const [clientId, setClientId] = useState('');
-  const [vendors, setVendors] = useState([]);
-  const [vendorId, setVendorId] = useState('');
-  const [templateKey, setTemplateKey] = useState('');
-
-  useEffect(() => {
-    if (!open) return;
-    listProjectsForDocs().then(setProjects);
-    listClientsForDocs().then(setClients);
-    listVendorsForDocs().then(setVendors);
-    setProjectId('');
-    setClientId('');
-    setVendorId('');
-    setTemplateKey(preset?.templateKey || '');
-    setForType('project');
-  }, [open, preset]);
-
-  const ready = templateKey && (forType === 'none' || { project: projectId, client: clientId, vendor: vendorId }[forType]);
-
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={preset?.templateKey ? 'Who is this document for?' : 'Create document'}
-      footer={
-        <>
-          <button className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button
-            className="btn-primary"
-            disabled={!ready}
-            onClick={() => onContinue({
-              templateKey,
-              projectId: forType === 'project' ? projectId : '',
-              clientId: forType === 'client' ? clientId : '',
-              vendorId: forType === 'vendor' ? vendorId : '',
-            })}
-          >
-            Continue
-          </button>
-        </>
-      }
-    >
-      <div className="space-y-4">
-        <div>
-          <label className="label">Document for</label>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {[{ k: 'project', l: 'Project' }, { k: 'client', l: 'Client' }, { k: 'vendor', l: 'Vendor / contractor' }, { k: 'none', l: 'General' }].map((o) => (
-              <button
-                key={o.k}
-                type="button"
-                onClick={() => setForType(o.k)}
-                className={`rounded-lg border px-3 py-2 text-sm font-medium ${forType === o.k ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300'}`}
-              >
-                {o.l}
-              </button>
-            ))}
-          </div>
-        </div>
-        {forType === 'project' && (
-          <div>
-            <label className="label">Project</label>
-            <SearchSelect
-              options={projects}
-              value={projectId}
-              onChange={setProjectId}
-              getLabel={(p) => p.name}
-              getSub={(p) => [p.referenceNumber, p.clientName].filter(Boolean).join(' · ')}
-              placeholder="Search projects…"
-            />
-          </div>
-        )}
-        {forType === 'vendor' && (
-          <div>
-            <label className="label">Vendor / contractor</label>
-            <SearchSelect options={vendors} value={vendorId} onChange={setVendorId} getLabel={(v) => v.name} getSub={(v) => v.category || v.phone} placeholder="Search vendors…" />
-          </div>
-        )}
-        {forType === 'client' && (
-          <div>
-            <label className="label">Client</label>
-            <SearchSelect
-              options={clients}
-              value={clientId}
-              onChange={setClientId}
-              getLabel={(c) => c.name}
-              getSub={(c) => c.phone || c.contactPerson}
-              placeholder="Search clients…"
-            />
-          </div>
-        )}
-        {preset?.templateKey ? (
-          <div className="rounded-lg bg-cream-100 px-3 py-2 dark:bg-slate-700/50">
-            <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{catalog.templates.find((t) => t.key === templateKey)?.name}</p>
-            <p className="text-xs text-slate-500">{catalog.templates.find((t) => t.key === templateKey)?.description}</p>
-          </div>
-        ) : (
-        <div>
-          <label className="label">Template</label>
-          <Select className="input" value={templateKey} onChange={(e) => setTemplateKey(e.target.value)} placeholder="Choose a template…" searchable>
-            <option value="">Choose a template…</option>
-            {catalog.categories.map((c) => (
-              <optgroup key={c.key} label={c.label}>
-                {catalog.templates.filter((t) => t.category === c.key).map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}
-              </optgroup>
-            ))}
-          </Select>
-          {templateKey && <p className="mt-1 text-xs text-slate-500">{catalog.templates.find((t) => t.key === templateKey)?.description}</p>}
-        </div>
-        )}
-      </div>
-    </Modal>
-  );
-}
-
 export default function DocumentsPage() {
   const { can } = useAuth();
   const toast = useToast();
@@ -207,10 +81,19 @@ export default function DocumentsPage() {
 
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') || 'documents';
-  const setTab = (t) => setParams(t === 'documents' ? {} : { tab: t }, { replace: true });
+  const setTab = (t) => setParams((prev) => { const n = new URLSearchParams(prev); if (t === 'documents') n.delete('tab'); else n.set('tab', t); return n; }, { replace: true });
   const [catalog, setCatalog] = useState({ categories: [], templates: [] });
-  const [form, setForm] = useState(null); // { templateKey, docId, projectId, clientId }
-  const [createOpen, setCreateOpen] = useState(null); // null | { templateKey? }
+  const navigate = useNavigate();
+  // Coming from a project / client page: keep who the new document is for.
+  const [forName, setForName] = useState('');
+  useEffect(() => {
+    const pid = params.get('projectId');
+    const cid = params.get('clientId');
+    if (pid) getProjectForDocs(pid).then((p) => setForName(p?.name || ''));
+    else if (cid) getClientForDocs(cid).then((c) => setForName(c?.name || ''));
+    else setForName('');
+  }, [params]);
+  const forQuery = ['projectId', 'clientId', 'vendorId'].filter((k) => params.get(k)).map((k) => `&${k}=${params.get(k)}`).join('');
   const [preview, setPreview] = useState(null); // { title, load, template? }
   const [sharing, setSharing] = useState(null);
 
@@ -270,7 +153,7 @@ export default function DocumentsPage() {
     }
   };
 
-  const useTemplate = (t) => { setPreview(null); setCreateOpen({ templateKey: t.key }); };
+  const useTemplate = (t) => { setPreview(null); navigate(`/documents/new?template=${t.key}${forQuery}`); };
 
   return (
     <div>
@@ -293,6 +176,13 @@ export default function DocumentsPage() {
         onChange={setTab}
       />
 
+      {tab === 'templates' && forName && (
+        <div className="mb-3 flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-800 dark:border-slate-600 dark:bg-slate-800 dark:text-brand-300">
+          <Icon name="documents" className="h-4 w-4" />
+          <span>Pick a template — the document will be for <b>{forName}</b>.</span>
+          <button className="ml-auto text-xs font-medium hover:underline" onClick={() => setParams({ tab: 'templates' }, { replace: true })}>Change</button>
+        </div>
+      )}
       {tab === 'templates' ? (
         <TemplateGallery catalog={catalog} canCreate={canCreate} onUse={useTemplate} onPreview={previewTemplate} />
       ) : (
@@ -350,9 +240,9 @@ export default function DocumentsPage() {
                             <button className="btn-ghost btn-sm" onClick={() => previewDoc(d)} title="Preview" aria-label="Preview"><Icon name="eye" className="h-4 w-4" /></button>
                             <button className="btn-ghost btn-sm" onClick={() => printDoc(d)} title="Print / PDF" aria-label="Print"><Icon name="print" className="h-4 w-4" /></button>
                             <button className="btn-ghost btn-sm text-emerald-700" onClick={() => setSharing(d)} title="Share on WhatsApp" aria-label="Share on WhatsApp"><Icon name="whatsapp" className="h-4 w-4" /></button>
-                            {canCreate && <button className="btn-ghost btn-sm" onClick={() => setForm({ templateKey: d.templateKey, copyFrom: d.id })} title="Duplicate" aria-label="Duplicate"><Icon name="copy" className="h-4 w-4" /></button>}
+                            {canCreate && <button className="btn-ghost btn-sm" onClick={() => navigate(`/documents/new?copy=${d.id}`)} title="Duplicate" aria-label="Duplicate"><Icon name="copy" className="h-4 w-4" /></button>}
                             {can('documents.update') && (
-                              <button className="btn-ghost btn-sm" onClick={() => setForm({ templateKey: d.templateKey, docId: d.id })} title="Edit" aria-label="Edit"><Icon name="edit" className="h-4 w-4" /></button>
+                              <button className="btn-ghost btn-sm" onClick={() => navigate(`/documents/${d.id}/edit`)} title="Edit" aria-label="Edit"><Icon name="edit" className="h-4 w-4" /></button>
                             )}
                             {can('documents.delete') && (
                               <button className="btn-ghost btn-sm text-red-600 hover:bg-red-50" onClick={() => removeDoc(d)} title="Delete" aria-label="Delete"><Icon name="trash" className="h-4 w-4" /></button>
@@ -381,32 +271,13 @@ export default function DocumentsPage() {
           ) : preview?.doc ? (
             <>
               <button className="btn-secondary" onClick={() => { setSharing(preview.doc); setPreview(null); }}><Icon name="whatsapp" className="h-4 w-4" /> Share</button>
-              {can('documents.update') && <button className="btn-primary" onClick={() => { setForm({ templateKey: preview.doc.templateKey, docId: preview.doc.id }); setPreview(null); }}>Edit</button>}
+              {can('documents.update') && <button className="btn-primary" onClick={() => { navigate(`/documents/${preview.doc.id}/edit`); setPreview(null); }}>Edit</button>}
             </>
           ) : null
         }
       />
       {sharing && <ShareModal doc={sharing} onClose={() => setSharing(null)} />}
 
-      <CreateDocumentModal
-        open={Boolean(createOpen)}
-        preset={createOpen}
-        catalog={catalog}
-        onClose={() => setCreateOpen(null)}
-        onContinue={(sel) => { setCreateOpen(null); setForm(sel); }}
-      />
-
-      <DocumentFormModal
-        open={Boolean(form)}
-        templateKey={form?.templateKey}
-        docId={form?.docId}
-        presetProjectId={form?.projectId}
-        presetClientId={form?.clientId}
-        presetVendorId={form?.vendorId}
-        onClose={() => setForm(null)}
-        copyFrom={form?.copyFrom}
-        onSaved={() => { loadDocs(filters); setTab('documents'); }}
-      />
     </div>
   );
 }
