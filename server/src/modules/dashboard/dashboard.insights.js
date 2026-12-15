@@ -93,8 +93,8 @@ async function insights(actor) {
     tasks.push((async () => {
       const [rows, overdue, upcoming] = await Promise.all([
         prisma.project.findMany({ where: projectWhere, select: { status: true, progress: true } }),
-        prisma.project.findMany({ where: { ...projectWhere, status: { not: 'completed' }, endDate: { lt: new Date() } }, select: { id: true, name: true, endDate: true, progress: true }, orderBy: { endDate: 'asc' }, take: 5 }),
-        prisma.project.findMany({ where: { ...projectWhere, status: { not: 'completed' }, endDate: { gte: new Date(), lte: new Date(Date.now() + 30 * 86400000) } }, select: { id: true, name: true, endDate: true, progress: true }, orderBy: { endDate: 'asc' }, take: 6 }),
+        prisma.project.findMany({ where: { ...projectWhere, status: { not: 'completed' }, endDate: { lt: new Date() } }, select: { id: true, name: true, clientName: true, referenceNumber: true, endDate: true, progress: true }, orderBy: { endDate: 'asc' }, take: 5 }),
+        prisma.project.findMany({ where: { ...projectWhere, status: { not: 'completed' }, endDate: { gte: new Date(), lte: new Date(Date.now() + 30 * 86400000) } }, select: { id: true, name: true, clientName: true, referenceNumber: true, endDate: true, progress: true }, orderBy: { endDate: 'asc' }, take: 6 }),
       ]);
       const active = rows.filter((r) => r.status !== 'completed');
       const byStatus = {};

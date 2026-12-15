@@ -33,7 +33,14 @@ function OverviewBar() {
   );
 }
 
-function FinanceModule() {
+const TABS = [
+  { to: '/finance', label: 'Payments', end: true },
+  { to: '/finance/project', label: 'Project Finance' },
+  { to: '/finance/collections', label: 'Collections' },
+  { to: '/finance/reports', label: 'Expense Reports' },
+];
+
+export default function FinanceModule() {
   const [analytics, setAnalytics] = useState(false);
   const [search, setSearch] = useState('');
   const location = useLocation();

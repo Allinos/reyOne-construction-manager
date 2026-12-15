@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { unwrap, errorMessage } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
-import { FullPageLoader, StatusBadge } from '../../components/ui';
+import { PageLoader, StatusBadge } from '../../components/ui';
 import { formatMoney, formatDate } from '../../lib/format';
 import { DonutChart, PieChart, CHART_COLORS } from '../../components/charts';
 import { QuickAdd } from '../../components/layout/TopNav';
@@ -143,6 +143,44 @@ function CashFlow({ charts, money }) {
   );
 }
 
+// The signed-in person's next open tasks, tickable from here.
+function MyTasksPanel() {
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const load = () => unwrap(api.get('/projects/my-tasks')).then(setData).catch(() => setData({ tasks: [] }));
+  useEffect(() => { load(); }, []);
+  if (!data || !data.tasks.length) return null;
+  const done = async (t) => {
+    setBusy(t.id);
+    try {
+      await api.patch(`/projects/${t.projectId}/phases/${t.phaseId}/tasks/${t.id}`, { status: 'completed' });
+      await load();
+    } finally {
+      setBusy(null);
+    }
+  };
+  const today = new Date(new Date().toDateString());
+  return (
+    <Panel title="My tasks" meta={`${data.tasks.length} open`} action={<Link to="/my-tasks" className="text-xs font-semibold text-brand-600 hover:underline">All ›</Link>}>
+      <ul className="px-[18px] pb-3">
+        {data.tasks.slice(0, 5).map((t) => {
+          const late = t.deadline && new Date(t.deadline) < today;
+          return (
+            <li key={t.id} className="flex items-center gap-3 border-t border-slate-200 py-2.5 first:border-t-0 dark:border-slate-700">
+              <button type="button" onClick={() => done(t)} disabled={busy === t.id} aria-label={`Mark ${t.title} done`} className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-slate-300 bg-white hover:border-brand-500 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800" />
+              <Link to={`/projects/${t.projectId}`} className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{t.title}</span>
+                <span className="block truncate text-xs text-slate-400">{t.projectName} · {t.phaseName}</span>
+              </Link>
+              {t.deadline && <span className={`shrink-0 text-xs ${late ? 'font-semibold text-red-700 dark:text-red-400' : 'text-slate-500'}`}>{late ? 'Late' : formatDate(t.deadline)}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -181,13 +219,14 @@ export default function DashboardPage() {
   }, [showFinance]);
 
   if (error) return <div className="card p-5 text-red-600">{error}</div>;
-  if (!ins) return <FullPageLoader />;
+  if (!ins) return <PageLoader className="min-h-[60vh]" />;
 
   const p = ins.projects;
   const f = ins.finance;
   const a = ins.attendance;
   const pay = ins.payroll;
-  const trend = (now, prev) => (prev ? Math.round(((now - prev) / prev) * 100) : null);
+  // Percent change only when last month is a fair base (otherwise ±800% noise).
+  const trend = (now, prev) => (prev && Number(prev) >= Number(now) * 0.2 ? Math.round(((now - prev) / prev) * 100) : null);
   const inTrend = f ? trend(f.collectedThisMonth, f.collectedLastMonth) : null;
   const lastExp = charts ? Number(charts.expenses[charts.expenses.length - 2] || 0) : 0;
   const outTrend = f && charts ? trend(f.expensesThisMonth, lastExp) : null;
@@ -196,9 +235,12 @@ export default function DashboardPage() {
   // Four headline tiles: money first for finance users, otherwise site work.
   const kpis = [
     f && <Kpi key="in" icon="finance" tone="g" label="Received this month" value={short(f.collectedThisMonth)} sub={pct(inTrend) || `Last month ${short(f.collectedLastMonth)}`} subTone={inTrend === null ? '' : inTrend >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'} to="/finance" spark={charts && <Spark values={charts.revenue.slice(-7).map(Number)} color="#15803D" />} />,
-    f && <Kpi key="out" icon="expenses" tone="r" label="Spent this month" value={short(f.expensesThisMonth)} sub={pct(outTrend) || ' '} subTone={outTrend === null ? '' : outTrend > 0 ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'} to="/expenses" spark={charts && <Spark values={charts.expenses.slice(-7).map(Number)} color="#C2410C" />} />,
+    f && <Kpi key="out" icon="expenses" tone="r" label="Spent this month" value={short(f.expensesThisMonth)} sub={pct(outTrend) || (lastExp ? `Last month ${short(lastExp)}` : ' ')} subTone="" to="/expenses" spark={charts && <Spark values={charts.expenses.slice(-7).map(Number)} color="#C2410C" />} />,
     f && <Kpi key="due" icon="attendance" tone="y" label="Client dues" value={short(f.outstanding)} sub={f.overdue ? `${short(f.overdue)} overdue` : 'Nothing overdue'} subTone={f.overdue ? 'text-red-700 dark:text-red-400' : ''} to="/finance/collections" />,
-    a && (
+    a && a.closed && (
+      <Kpi key="att" icon="calendar" tone="b" label="Today" value="Closed" sub={a.closed.name} to="/attendance" />
+    ),
+    a && !a.closed && (
       <Kpi key="att" icon="workforce" tone="b" label="On site today" value={<>{a.present + a.half_day} <span className="text-sm font-semibold text-slate-400">/ {a.people}</span></>} to="/attendance">
         <div className="mt-3"><Bar value={a.people ? ((a.present + a.half_day) / a.people) * 100 : 0} tone="bg-emerald-600" /></div>
         <p className="mt-1.5 text-xs text-slate-400">{a.absent} absent · {a.leave} leave · {a.unmarked} unmarked</p>
@@ -263,6 +305,8 @@ export default function DashboardPage() {
         </div>
 
         <div className="space-y-4">
+          <MyTasksPanel />
+
           <Panel title="Needs your attention" action={ins.attention.length > 0 && <span className="rounded-full bg-red-50 px-2 text-xs font-bold leading-5 text-red-700 dark:bg-red-900/30 dark:text-red-300">{ins.attention.length}</span>}>
             <div className="space-y-2.5 px-[18px] pb-4">
               {ins.attention.length === 0 ? (
@@ -281,13 +325,19 @@ export default function DashboardPage() {
           </Panel>
 
           {deadlines.length > 0 && (
-            <Panel title="Deadlines" meta="next 30 days">
+            <Panel title="Project deadlines" meta="late and next 30 days">
               <ul className="px-[18px] pb-3">
                 {deadlines.map((x) => (
                   <li key={x.id}>
                     <Link to={`/projects/${x.id}`} className="flex items-center gap-3 border-t border-slate-200 py-2.5 first:border-t-0 dark:border-slate-700">
-                      <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{x.name}</span><span className="mt-1 block w-28"><Bar value={x.progress} /></span></span>
-                      <span className={`text-right text-xs ${x.late ? 'font-semibold text-red-700 dark:text-red-400' : 'text-slate-400'}`}>{x.late ? 'Late · ' : ''}{formatDate(x.endDate)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{x.name}</span>
+                        <span className="block truncate text-xs text-slate-400">{[x.clientName, x.referenceNumber].filter(Boolean).join(' · ')}</span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        {x.late ? <span className="badge bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300">Late</span> : null}
+                        <span className={`block text-xs ${x.late ? 'mt-0.5 text-red-700 dark:text-red-400' : 'text-slate-500'}`}>{formatDate(x.endDate)}</span>
+                      </span>
                     </Link>
                   </li>
                 ))}

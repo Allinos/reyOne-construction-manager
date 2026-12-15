@@ -84,7 +84,7 @@ export default function HolidaysCard({ initial }) {
   };
 
   return (
-    <Card>
+    <Card className="max-w-3xl">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold text-slate-800 dark:text-slate-100">Holidays & closures</h3>
@@ -94,7 +94,7 @@ export default function HolidaysCard({ initial }) {
       </div>
       {error && <div className="mb-3"><Alert>{error}</Alert></div>}
 
-      <form onSubmit={add} className="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_auto_auto] lg:items-end dark:border-slate-700 dark:bg-slate-900/40">
+      <form onSubmit={add} className="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr] lg:items-end dark:border-slate-700 dark:bg-slate-900/40">
         <div>
           <label className="label" htmlFor="hol-from">From</label>
           <input id="hol-from" type="date" className="input" value={form.from} onChange={(e) => setForm((f) => ({ ...f, from: e.target.value }))} required />
