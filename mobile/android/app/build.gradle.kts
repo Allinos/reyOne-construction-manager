@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -15,7 +17,7 @@ if (file("google-services.json").exists()) {
 // storeFile / storePassword / keyAlias / keyPassword. Without it, release
 // builds are signed with the debug key — fine for testing and sideloading,
 // but use your own key for anything you distribute.
-val keyProps = java.util.Properties().apply {
+val keyProps = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
