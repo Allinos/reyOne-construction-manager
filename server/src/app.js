@@ -26,7 +26,20 @@ async function createApp() {
   // One-port development (npm run dev at the project root) serves the React
   // app through Vite inside this server; Vite's hot-reload script is inline.
   const webDev = process.env.WEB_DEV === '1';
-  app.use(helmet(webDev ? { contentSecurityPolicy: false } : undefined));
+  // Security headers. The app is often opened over plain HTTP (http://IP:4000
+  // on a VPS), so it must not tell browsers to switch to HTTPS: helmet's
+  // default `upgrade-insecure-requests` makes the browser fetch the CSS and
+  // JS from https://IP:4000, which fails and leaves an unstyled page. Set
+  // HTTPS_ONLY=true once the site is served over HTTPS (e.g. behind Nginx with
+  // a certificate) to turn those protections back on.
+  const httpsOnly = process.env.HTTPS_ONLY === 'true';
+  app.use(helmet({
+    contentSecurityPolicy: webDev ? false : { directives: { upgradeInsecureRequests: httpsOnly ? [] : null } },
+    strictTransportSecurity: httpsOnly,
+    // These two only work on HTTPS pages; on HTTP browsers ignore them with a console warning.
+    crossOriginOpenerPolicy: httpsOnly,
+    originAgentCluster: httpsOnly,
+  }));
   app.use(cors({ origin: env.clientOrigin, credentials: true, allowedHeaders: ['Content-Type', 'Authorization', 'X-Client'] }));
   app.use(express.json({ limit: '12mb' }));
   app.use(express.urlencoded({ extended: true }));
