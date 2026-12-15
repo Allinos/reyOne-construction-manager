@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { createPayment } from './api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
+import { saveWithOverpayCheck } from './overpay';
 import { errorMessage } from '../../lib/api';
 import { toAmount, localDate } from '../../lib/format';
 import Modal from '../../components/Modal';
@@ -13,6 +15,8 @@ import Select from '../../components/Select';
 export default function PaymentFormModal({ open, projectId, projectLabel, onClose, onSaved }) {
   const { bootstrap } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
+  const currency = bootstrap?.company?.currency || 'INR';
   const finance = bootstrap?.settings?.finance || {};
   const methods = finance.payment_methods || [];
   const accounts = finance.accounts || [];
@@ -27,14 +31,16 @@ export default function PaymentFormModal({ open, projectId, projectLabel, onClos
     setSaving(true);
     setError('');
     try {
-      await createPayment({
+      const saved = await saveWithOverpayCheck((extra) => createPayment({
         projectId: Number(projectId),
         amount: toAmount(form.amount),
         date: form.date,
         method: form.method,
         account: form.account,
         notes: form.notes || undefined,
-      });
+        ...extra,
+      }), confirm, currency);
+      if (!saved) return;
       toast.success('Payment recorded');
       onSaved?.();
       onClose();

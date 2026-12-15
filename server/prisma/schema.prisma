@@ -491,6 +491,10 @@ model Expense {
   workContractId  Int? // payment against a labour / subcontract
   notes         String?  @db.Text
   createdById   Int?
+  // Petty cash: a small site expense entered by site staff, checked by accounts.
+  pettyCash     Boolean  @default(false)
+  reviewedById  Int?
+  reviewedAt    DateTime?
   allocations   VendorPaymentAllocation[]
 
   createdAt DateTime @default(now())
@@ -501,6 +505,7 @@ model Expense {
   @@index([account])
   @@index([category])
   @@index([date])
+  @@index([pettyCash])
   @@index([vendorId])
   @@index([workforceId])
   @@map("expenses")

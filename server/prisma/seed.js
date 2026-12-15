@@ -68,6 +68,10 @@ const DEFAULT_SETTINGS = [
       { key: 'bank', name: 'Bank', type: 'bank' },
     ],
   },
+  // Petty cash: largest single site expense site staff may enter (0 = no limit)
+  // and the account it is paid from (empty = the first cash account).
+  { group: 'finance', key: 'petty_cash_limit', value: 5000 },
+  { group: 'finance', key: 'petty_cash_account', value: '' },
 
   // Users
   { group: 'users', key: 'designations', value: ['Manager', 'Engineer', 'Accountant', 'Supervisor', 'Worker'] },

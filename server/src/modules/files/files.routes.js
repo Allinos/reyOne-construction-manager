@@ -34,6 +34,11 @@ async function guard(actor, entityType, mode, entityId) {
     const row = await prisma.inspection.findUnique({ where: { id: Number(entityId) }, select: { inspectorId: true } });
     if (row && row.inspectorId === actor.id) return;
   }
+  // Site staff may attach the bill photo to a petty cash entry they entered.
+  if (entityType === 'expense' && entityId && hasPerm(actor, 'finance.petty_cash')) {
+    const row = await prisma.expense.findUnique({ where: { id: Number(entityId) }, select: { createdById: true, pettyCash: true } });
+    if (row && row.pettyCash && row.createdById === actor.id) return;
+  }
   throw AppError.forbidden('You do not have permission to do this');
 }
 

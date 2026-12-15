@@ -216,3 +216,44 @@ export function Switch({ checked, disabled, onChange, label }) {
   );
 }
 
+
+// Petty cash rules: largest single site expense site staff may enter, and the
+// account those spends come out of.
+export function PettyCashEditor({ limit, account, accounts }) {
+  const toast = useToast();
+  const [form, setForm] = useState({ limit: limit ?? 5000, account: account || '' });
+  const [state, setState] = useState({ saving: false, error: '' });
+  const save = async () => {
+    setState({ saving: true, error: '' });
+    try {
+      await updateSetting('finance', 'petty_cash_limit', Math.max(0, Number(form.limit) || 0));
+      await updateSetting('finance', 'petty_cash_account', form.account);
+      setState({ saving: false, error: '' });
+      toast.success('Petty cash saved');
+    } catch (err) {
+      setState({ saving: false, error: errorMessage(err) });
+    }
+  };
+  return (
+    <Card>
+      <h3 className="mb-1 font-semibold text-slate-800 dark:text-slate-100">Petty cash (site expenses)</h3>
+      <p className="mb-3 text-xs text-slate-400">Site staff enter small spends from Site expenses; accounts are notified and tick each one as checked.</p>
+      {state.error && <Alert>{state.error}</Alert>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="pc-limit">Largest single entry</label>
+          <input id="pc-limit" type="number" min="0" className="input" value={form.limit} onChange={(e) => setForm((f) => ({ ...f, limit: e.target.value }))} />
+          <p className="mt-1 text-xs text-slate-400">0 means no limit. Larger spends go through accounts.</p>
+        </div>
+        <div>
+          <label className="label" htmlFor="pc-account">Paid from</label>
+          <select id="pc-account" className="input" value={form.account} onChange={(e) => setForm((f) => ({ ...f, account: e.target.value }))}>
+            <option value="">First cash account</option>
+            {(accounts || []).map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}
+          </select>
+        </div>
+      </div>
+      <button className="btn-primary mt-3" onClick={save} disabled={state.saving}>{state.saving ? <Spinner className="h-4 w-4" /> : 'Save'}</button>
+    </Card>
+  );
+}

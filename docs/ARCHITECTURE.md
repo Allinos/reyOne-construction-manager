@@ -48,8 +48,9 @@ A module is a self-contained folder under `server/src/modules/<key>/` with:
 ## 4. RBAC — permission-based, roles are bundles
 
 - **Permissions** are strings `module.action` (`projects.create`, `users.read`).
-- **Roles** map to a set of permissions. Seven default roles are seeded;
-  more can be added at runtime.
+- **Roles** map to a set of permissions. Eight default roles are seeded;
+  more can be added at runtime. Reseeding only adds permissions introduced
+  since the last seed, so edits to built-in roles are kept.
 - The Owner role holds the wildcard `*`.
 - `authenticate` loads the user + role + permission keys onto `req.user`.
   `authorize('projects.create')` checks membership (or `*`).
@@ -66,6 +67,17 @@ A module is a self-contained folder under `server/src/modules/<key>/` with:
 - **Files** (photos, bills, evidence) use one polymorphic table, `stored_files`
   (`entity_type`, `entity_id`, optional `tag`), so any module can attach files
   without a migration.
+- **Petty cash** entries are ordinary project expenses flagged `pettyCash`,
+  so every finance report includes them. Site staff (`finance.petty_cash`)
+  enter them on their own projects up to `finance.petty_cash_limit`; accounts
+  tick them as checked, which locks them for the person who entered them.
+- **Client payments** above the contract value are refused with a 409
+  (`details.code = OVERPAYMENT`) unless the request sets `confirmOverpay`.
+- **Leaving staff**: deactivating, suspending or deleting a user with open
+  work returns a 409 (`details.code = HANDOVER`) listing it. The caller passes
+  `handoverToId` (a colleague) or `null` (leave it). Hand-over moves open
+  tasks, stages, running-project membership, open queries, inspection issues
+  and inspections not yet carried out; finished work keeps the original name.
 
 ## 6. Cross-cutting Standards
 

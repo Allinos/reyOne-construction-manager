@@ -13,6 +13,7 @@ const {
   resetPasswordSchema,
   listUsersQuery,
   idParam,
+  removeUserQuery,
 } = require('./users.validation');
 
 function registerRoutes(router) {
@@ -37,7 +38,8 @@ function registerRoutes(router) {
     validate({ params: idParam, body: updateUserSchema }),
     asyncHandler(controller.update),
   );
-  router.delete('/:id', authorize('users.delete'), validate({ params: idParam }), asyncHandler(controller.remove));
+  router.get('/:id/open-work', authorize('users.update', 'users.delete'), validate({ params: idParam }), asyncHandler(controller.openWork));
+  router.delete('/:id', authorize('users.delete'), validate({ params: idParam, query: removeUserQuery }), asyncHandler(controller.remove));
   router.post(
     '/:id/reset-password',
     authorize('users.update'),

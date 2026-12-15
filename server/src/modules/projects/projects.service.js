@@ -298,6 +298,54 @@ const projectsService = {
     return { last: latest?.referenceNumber || null, prefix };
   },
 
+  // Everything assigned to one person across all projects: their tasks, plus
+  // the stages they lead. `userId` lets a manager look at a colleague's list.
+  async myTasks(actor, query = {}) {
+    let userId = actor.id;
+    if (query.userId && query.userId !== actor.id) {
+      if (!hasPerm(actor, 'projects.update') || !seesAllProjects(actor)) throw AppError.forbidden("You can't view other people's tasks");
+      userId = query.userId;
+    }
+    const open = query.status !== 'all';
+    const live = { deletedAt: null, status: { notIn: ['cancelled'] } };
+    const [tasks, phases] = await Promise.all([
+      prisma.phaseTask.findMany({
+        where: { assignees: { some: { userId } }, phase: { project: live }, ...(open ? { status: { not: 'completed' } } : {}) },
+        select: {
+          id: true, title: true, description: true, status: true, deadline: true, updatedAt: true,
+          phase: { select: { id: true, name: true, project: { select: { id: true, name: true, referenceNumber: true } } } },
+        },
+        take: 500,
+      }),
+      prisma.projectPhase.findMany({
+        where: { assignees: { some: { userId } }, project: live, ...(open ? { status: { not: 'completed' } } : {}) },
+        select: {
+          id: true, name: true, status: true, startDate: true, deadline: true,
+          project: { select: { id: true, name: true, referenceNumber: true } },
+          tasks: { select: { status: true } },
+        },
+        take: 200,
+      }),
+    ]);
+    // Overdue first, then by deadline (no deadline last), then newest.
+    const byDue = (a, b) => (a.deadline ? a.deadline.getTime() : Infinity) - (b.deadline ? b.deadline.getTime() : Infinity);
+    tasks.sort((a, b) => (a.status === 'completed') - (b.status === 'completed') || byDue(a, b) || b.updatedAt - a.updatedAt);
+    phases.sort(byDue);
+    return {
+      userId,
+      tasks: tasks.map((t) => ({
+        id: t.id, title: t.title, description: t.description, status: t.status, deadline: t.deadline,
+        phaseId: t.phase.id, phaseName: t.phase.name,
+        projectId: t.phase.project.id, projectName: t.phase.project.name, referenceNumber: t.phase.project.referenceNumber,
+      })),
+      stages: phases.map((p) => ({
+        id: p.id, name: p.name, status: p.status, startDate: p.startDate, deadline: p.deadline,
+        projectId: p.project.id, projectName: p.project.name, referenceNumber: p.project.referenceNumber,
+        tasksTotal: p.tasks.length, tasksDone: p.tasks.filter((t) => t.status === 'completed').length,
+      })),
+    };
+  },
+
   async analytics() {
     const [statusRows, categoryRows, total, amountAgg, avgAgg, progressRows, overdue, upcoming, pendingApprovals] =
       await Promise.all([

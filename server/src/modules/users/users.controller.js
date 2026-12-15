@@ -18,7 +18,11 @@ const usersController = {
     return ok(res, await service.update(req.params.id, req.body, req.user, req));
   },
   async remove(req, res) {
-    return ok(res, await service.remove(req.params.id, req.user, req));
+    const h = req.query.handoverTo;
+    return ok(res, await service.remove(req.params.id, req.user, req, h === undefined ? undefined : h === 'none' ? null : Number(h)));
+  },
+  async openWork(req, res) {
+    return ok(res, await service.openWork(req.params.id));
   },
   async resetPassword(req, res) {
     return ok(res, await service.resetPassword(req.params.id, req.body.newPassword, req.user, req));

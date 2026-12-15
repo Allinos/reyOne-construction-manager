@@ -31,6 +31,8 @@ const updateUserSchema = z
     mobileAccess: z.boolean().optional(),
     roleId: z.coerce.number().int().positive().optional(),
     status: statusEnum.optional(),
+    // When deactivating: who takes over their open work (null = leave it).
+    handoverToId: z.coerce.number().int().positive().nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: 'No fields to update' });
 
@@ -49,7 +51,13 @@ const listUsersQuery = z.object({
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 
+// Deleting someone: `handoverTo` is a user id, or "none" to leave the work.
+const removeUserQuery = z.object({
+  handoverTo: z.union([z.literal('none'), z.coerce.number().int().positive()]).optional(),
+});
+
 module.exports = {
+  removeUserQuery,
   createUserSchema,
   updateUserSchema,
   resetPasswordSchema,

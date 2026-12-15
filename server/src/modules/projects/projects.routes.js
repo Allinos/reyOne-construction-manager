@@ -20,6 +20,7 @@ const {
   idParam,
   phaseParams,
   taskParams,
+  myTasksQuery,
 } = require('./projects.validation');
 
 function registerRoutes(router) {
@@ -30,6 +31,7 @@ function registerRoutes(router) {
   // Static sub-routes declared before "/:id" so they aren't captured by it.
   router.get('/clients', authorize('projects.read'), asyncHandler(controller.clients));
   router.get('/last-reference', authorize('projects.read'), asyncHandler(controller.lastReference));
+  router.get('/my-tasks', authorize('projects.read'), validate({ query: myTasksQuery }), asyncHandler(controller.myTasks));
   router.get('/analytics', authorize('projects.read'), asyncHandler(controller.analytics));
   router.get('/:id', authorize('projects.read'), validate({ params: idParam }), asyncHandler(controller.get));
   router.post('/', authorize('projects.create'), validate({ body: createProjectSchema }), asyncHandler(controller.create));

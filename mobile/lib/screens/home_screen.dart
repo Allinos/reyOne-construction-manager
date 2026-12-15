@@ -16,6 +16,8 @@ import 'materials_screen.dart';
 import 'notifications_screen.dart';
 import 'projects_screen.dart';
 import 'queries_screen.dart';
+import 'site_expenses_screen.dart';
+import 'tasks_screen.dart';
 
 class _Tile {
   const _Tile(this.title, this.icon, this.color, this.builder);
@@ -78,6 +80,8 @@ class _HomeScreenState extends State<HomeScreen> {
       if (s.can('dashboard.read') && s.can('projects.view_all')) _Tile('Dashboard', Icons.insights, brand, (_) => const DashboardScreen()),
       if (s.allowed('attendance', 'attendance.read')) _Tile('Attendance', Icons.how_to_reg, Colors.green, (_) => const AttendanceScreen()),
       if (s.allowed('projects', 'projects.read')) _Tile('Projects', Icons.apartment, Colors.indigo, (_) => const ProjectsScreen()),
+      if (s.allowed('projects', 'projects.read')) _Tile('My tasks', Icons.task_alt, Colors.deepPurple, (_) => const MyTasksScreen()),
+      if (s.allowed('finance', 'finance.petty_cash')) _Tile('Site expenses', Icons.account_balance_wallet_outlined, Colors.orange, (_) => const SiteExpensesScreen()),
       if (s.on('inspections')) _Tile('Site Inspection', Icons.fact_check, Colors.teal, (_) => const InspectionsScreen()),
       if (s.on('inspections')) _Tile('My Issues', Icons.build_circle_outlined, Colors.red, (_) => const MyIssuesScreen()),
       if (s.allowed('materials', 'materials.read')) _Tile('Materials', Icons.inventory_2_outlined, Colors.brown, (_) => const MaterialsScreen()),

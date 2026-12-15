@@ -68,6 +68,7 @@ const PERMISSIONS = [
   { key: 'finance.create', module: 'finance', action: 'create', description: 'Record payments/expenses' },
   { key: 'finance.update', module: 'finance', action: 'update', description: 'Edit finance records' },
   { key: 'finance.delete', module: 'finance', action: 'delete', description: 'Delete finance records' },
+  { key: 'finance.petty_cash', module: 'finance', action: 'petty_cash', description: 'Record small site expenses (petty cash) on assigned projects' },
 
   // Invoices & Quotations (legacy — superseded by Documents)
 
@@ -138,7 +139,7 @@ const DEFAULT_ROLES = [
       'materials.read', 'materials.request', 'materials.approve', 'materials.manage',
       'inspections.read', 'inspections.manage',
       'queries.read', 'queries.create', 'queries.manage',
-      'finance.read',
+      'finance.read', 'finance.petty_cash',
       'clients.read',
       'vendors.read',
       'workforce.read', 'workforce.create', 'workforce.update',
@@ -159,6 +160,7 @@ const DEFAULT_ROLES = [
       'inspections.read', 'inspections.manage',
       'queries.read', 'queries.create',
       'documents.read', 'documents.create',
+      'finance.petty_cash',
     ],
   },
   {

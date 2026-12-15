@@ -6,6 +6,8 @@ import DashboardPage from '../modules/dashboard/DashboardPage';
 const ProjectsModule = lazy(() => import('../modules/projects/ProjectsModule'));
 const FinanceModule = lazy(() => import('../modules/finance/FinanceModule'));
 const ExpensesPage = lazy(() => import('../modules/finance/ExpensesPage'));
+const SiteExpensesPage = lazy(() => import('../modules/finance/SiteExpensesPage'));
+const MyTasksPage = lazy(() => import('../modules/projects/MyTasksPage'));
 const UsersPage = lazy(() => import('../modules/users/UsersPage'));
 const RolesPage = lazy(() => import('../modules/roles/RolesPage'));
 const SettingsModule = lazy(() => import('../modules/settings/SettingsModule'));
@@ -29,12 +31,15 @@ const QueriesPage = lazy(() => import('../modules/queries/QueriesPage'));
 export const MODULE_DEFS = [
   { key: 'dashboard', section: 'main', label: 'Dashboard', path: '/', icon: 'dashboard', permission: 'dashboard.read', element: <DashboardPage /> },
   { key: 'projects', section: 'main', label: 'Projects', path: '/projects', icon: 'projects', permission: 'projects.read', element: <ProjectsModule /> },
+  { key: 'my_tasks', section: 'main', label: 'My tasks', path: '/my-tasks', icon: 'tasks', permission: 'projects.read', element: <MyTasksPage />, moduleKey: 'projects' },
   { key: 'clients', section: 'main', label: 'Clients', path: '/clients', icon: 'clients', permission: 'clients.read', element: <ClientsModule /> },
   { key: 'documents', section: 'main', label: 'Documents', path: '/documents', icon: 'documents', permission: 'documents.read', element: <DocumentsModule /> },
   { key: 'attendance', section: 'operations', label: 'Attendance', path: '/attendance', icon: 'attendance', permission: 'attendance.read', element: <AttendancePage /> },
   { key: 'materials', section: 'operations', label: 'Materials', path: '/materials', icon: 'materials', permission: 'materials.read', element: <MaterialsPage /> },
   { key: 'inspections', section: 'operations', label: 'Site Inspection', path: '/inspections', icon: 'inspection', element: <InspectionsModule /> },
   { key: 'queries', section: 'operations', label: 'Queries', path: '/queries', icon: 'queries', permission: 'queries.read', element: <QueriesPage /> },
+  // Petty cash: site staff enter, accounts check. `permission` may list alternatives.
+  { key: 'site_expenses', section: 'operations', label: 'Site expenses', path: '/site-expenses', icon: 'wallet', permission: ['finance.petty_cash', 'finance.read'], element: <SiteExpensesPage />, moduleKey: 'finance' },
   { key: 'finance', section: 'finance', label: 'Finance', path: '/finance', icon: 'finance', permission: 'finance.read', element: <FinanceModule /> },
   { key: 'expenses', section: 'finance', label: 'Expenses', path: '/expenses', icon: 'expenses', permission: 'finance.read', element: <ExpensesPage />, moduleKey: 'finance' },
   { key: 'vendors', section: 'finance', label: 'Vendors', path: '/vendors', icon: 'vendors', permission: 'vendors.read', element: <VendorsModule /> },
@@ -67,7 +72,7 @@ export function buildNav(enabledKeys, can, labels = {}) {
   const navItems = [
     ...MODULE_DEFS.filter((m) => !m.hidden && m.section).map((m) => ({ ...m, moduleKey: m.moduleKey || m.key, label: labels[m.key] || m.label })),
     ...EXTRA_NAV,
-  ].filter((m) => enabled.has(m.moduleKey) && (!m.permission || can(m.permission)));
+  ].filter((m) => enabled.has(m.moduleKey) && (!m.permission || [].concat(m.permission).some(can)));
 
   return SECTIONS.map((s) => ({
     ...s,

@@ -161,6 +161,8 @@ class Offline extends ChangeNotifier {
     if (path.startsWith('/materials/requests')) return 'Material request';
     if (path.startsWith('/materials/consume')) return 'Material used';
     if (path.startsWith('/queries')) return 'Query';
+    if (path.startsWith('/finance/petty-cash')) return 'Site expense';
+    if (path.startsWith('/projects') && path.contains('/tasks/')) return 'Task update';
     if (path.startsWith('/projects')) return 'Project update';
     return 'Change';
   }

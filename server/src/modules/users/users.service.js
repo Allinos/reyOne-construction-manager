@@ -7,6 +7,22 @@ const AppError = require('../../core/errors/AppError');
 const activity = require('../../core/services/activityLog');
 const { hashPassword } = require('../../core/utils/password');
 const { getPagination, buildMeta } = require('../../core/utils/pagination');
+const handover = require('./users.handover');
+
+// Before someone leaves, their open work is handed to a colleague
+// (`handoverToId`) or knowingly left where it is (`handoverToId: null`).
+// Without either choice the request stops with a list of what is still open.
+async function settleHandover(userId, handoverToId, actor) {
+  if (handoverToId === undefined) {
+    const open = await handover.openWork(userId);
+    if (open.total) {
+      throw new AppError(409, `This person still has open work: ${handover.describe(open)}. Hand it over to someone first.`, { code: 'HANDOVER', ...open });
+    }
+    return null;
+  }
+  if (handoverToId === null) return null;
+  return handover.transfer(userId, handoverToId, actor);
+}
 
 async function assertRoleExists(roleId) {
   const role = await prisma.role.findUnique({ where: { id: roleId } });
@@ -77,20 +93,34 @@ const usersService = {
       throw AppError.badRequest('You cannot deactivate your own account');
     }
 
-    const user = await repo.update(id, payload);
-    await syncSalaryProfile(id, payload);
+    const { handoverToId, ...changes } = payload;
+    const leaving = changes.status && changes.status !== 'ACTIVE' && existing.status === 'ACTIVE';
+    const handedOver = leaving ? await settleHandover(id, handoverToId, actor) : null;
+    if (!Object.keys(changes).length) throw AppError.badRequest('No fields to update');
+
+    const user = await repo.update(id, changes);
+    await syncSalaryProfile(id, changes);
     // Turning mobile access off (or deactivating) signs the user out everywhere.
     if (payload.mobileAccess === false || (payload.status && payload.status !== 'ACTIVE')) {
       await prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
     }
     activity.record({ userId: actor.id, action: 'user.updated', entityType: 'user', entityId: id, req });
-    return user;
+    if (handedOver?.total) activity.record({ userId: actor.id, action: 'user.handover', entityType: 'user', entityId: id, req });
+    return handedOver ? { ...user, handedOver } : user;
   },
 
-  async remove(id, actor, req) {
+  // What is still assigned to this person (shown before deactivating).
+  async openWork(id) {
+    const existing = await repo.findRawById(id);
+    if (!existing) throw AppError.notFound('User not found');
+    return handover.openWork(id);
+  },
+
+  async remove(id, actor, req, handoverToId) {
     const existing = await repo.findRawById(id);
     if (!existing) throw AppError.notFound('User not found');
     if (id === actor.id) throw AppError.badRequest('You cannot delete your own account');
+    await settleHandover(id, handoverToId, actor);
 
     await repo.softDelete(id);
     activity.record({ userId: actor.id, action: 'user.deleted', entityType: 'user', entityId: id, req });

@@ -10,7 +10,7 @@ import Icon from '../components/Icon';
 export default function ModuleGuard({ def, children }) {
   const { bootstrap, can } = useAuth();
   const enabled = (bootstrap?.modules || []).some((m) => m.key === (def.moduleKey || def.key));
-  const allowed = !def.permission || can(def.permission);
+  const allowed = !def.permission || [].concat(def.permission).some(can);
   // Sections load on first visit (code splitting) — show a spinner meanwhile.
   if (enabled && allowed) return <Suspense fallback={<div className="flex justify-center p-16"><Spinner /></div>}>{children}</Suspense>;
   return (

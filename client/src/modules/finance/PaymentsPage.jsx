@@ -5,6 +5,7 @@ import { listPayments, createPayment, updatePayment, deletePayment, projectOptio
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
+import { saveWithOverpayCheck } from './overpay';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, formatDate, toAmount } from '../../lib/format';
 import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert } from '../../components/ui';
@@ -104,13 +105,15 @@ export default function PaymentsPage({ search = '' }) {
         account: f.account,
         notes: f.notes || undefined,
       };
-      if (modal.editingId) {
-        await updatePayment(modal.editingId, body);
-        toast.success('Payment updated successfully');
-      } else {
-        await createPayment({ ...body, projectId: Number(f.projectId) });
-        toast.success('Payment recorded successfully');
-      }
+      const saved = await saveWithOverpayCheck(
+        (extra) => (modal.editingId
+          ? updatePayment(modal.editingId, { ...body, ...extra })
+          : createPayment({ ...body, ...extra, projectId: Number(f.projectId) })),
+        confirm,
+        currency,
+      );
+      if (!saved) return;
+      toast.success(modal.editingId ? 'Payment updated successfully' : 'Payment recorded successfully');
       setModal(null);
       load();
     } catch (err) {

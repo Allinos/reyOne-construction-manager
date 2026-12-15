@@ -198,7 +198,10 @@ export default function ExpensesPage() {
                   const balance = (Number(x.amount) || 0) - (Number(x.amountPaid) || 0);
                   return (
                     <tr key={x.id}>
-                      <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{x.category}</td>
+                      <td className="px-4 py-3 text-slate-700 dark:text-slate-200">
+                        {x.category}
+                        {x.pettyCash && <span className={`badge ml-1.5 ${x.reviewedAt ? 'bg-cream-200 text-slate-600' : 'bg-amber-100 text-amber-700'}`} title={x.expenseBy ? `Entered by ${x.expenseBy}` : ''}>{x.reviewedAt ? 'Petty cash' : 'Petty cash · not checked'}</span>}
+                      </td>
                       <td className="px-4 py-3 text-slate-500">
                         {x.scope === 'PROJECT' && x.projectId ? (
                           <Link to={`/projects/${x.projectId}`} className="block hover:underline">

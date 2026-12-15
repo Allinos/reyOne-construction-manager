@@ -13,7 +13,7 @@ import { AttendanceSettings, SecuritySettings } from './PolicyPages';
 import RolesPage from '../roles/RolesPage';
 import ActivityPage from '../activity/ActivityPage';
 import ModuleManagerPage from '../modulemanager/ModuleManagerPage';
-import { StringListEditor, ObjectListEditor, TextSettingEditor, ToggleGroupEditor } from './editors';
+import { StringListEditor, ObjectListEditor, TextSettingEditor, ToggleGroupEditor, PettyCashEditor } from './editors';
 import { LibraryManager } from '../inspections/Library';
 
 function InspectionListCard({ initial }) {
@@ -140,6 +140,7 @@ const pages = {
           <StringListEditor title="Payment methods" group="finance" settingKey="payment_methods" initial={f.payment_methods} />
           <StringListEditor title="Project expense categories" group="finance" settingKey="project_expense_categories" initial={f.project_expense_categories} />
           <StringListEditor title="Company expense categories" group="finance" settingKey="company_expense_categories" initial={f.company_expense_categories} />
+          <PettyCashEditor limit={f.petty_cash_limit} account={f.petty_cash_account} accounts={f.accounts} />
         </div>
       </Section>
     );

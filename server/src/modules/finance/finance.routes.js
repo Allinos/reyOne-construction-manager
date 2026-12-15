@@ -1,6 +1,7 @@
 'use strict';
 
 const { registerFinanceExtras } = require('./finance.extra');
+const { registerPettyCash } = require('./finance.pettycash');
 
 const controller = require('./finance.controller');
 const asyncHandler = require('../../core/http/asyncHandler');
@@ -22,6 +23,7 @@ const {
 function registerRoutes(router) {
   router.use(authenticate);
   registerFinanceExtras(router);
+  registerPettyCash(router);
 
   // Payments
   router.get('/payments', authorize('finance.read'), validate({ query: listPaymentsQuery }), asyncHandler(controller.listPayments));

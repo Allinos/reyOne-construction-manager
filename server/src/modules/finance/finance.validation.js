@@ -12,10 +12,12 @@ const createPaymentSchema = z.object({
   method: z.string().min(1).max(50),
   account: z.string().min(1).max(50),
   notes: z.string().max(1000).optional(),
+  confirmOverpay: z.boolean().optional(),
 });
 
 const updatePaymentSchema = z
   .object({
+    confirmOverpay: z.boolean().optional(),
     phaseId: z.coerce.number().int().positive().nullable().optional(),
     amount: money.optional(),
     date: z.coerce.date().optional(),
@@ -23,7 +25,7 @@ const updatePaymentSchema = z
     account: z.string().min(1).max(50).optional(),
     notes: z.string().max(1000).nullable().optional(),
   })
-  .refine((d) => Object.keys(d).length > 0, { message: 'No fields to update' });
+  .refine((d) => Object.keys(d).filter((k) => k !== 'confirmOverpay').length > 0, { message: 'No fields to update' });
 
 const listPaymentsQuery = z.object({
   page: z.coerce.number().int().positive().optional(),

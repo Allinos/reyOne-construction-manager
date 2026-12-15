@@ -54,6 +54,31 @@ async function validatePhase(projectId, phaseId) {
   if (!phase || phase.projectId !== projectId) throw AppError.badRequest('Phase does not belong to this project');
 }
 
+// Stops a client payment that would take the total received past the contract
+// value (usually a typo, an extra zero, or a payment booked on the wrong
+// project) unless the user confirms it — e.g. extra work billed separately.
+async function checkOverpayment(projectId, amount, { excludeId, confirm } = {}) {
+  if (confirm) return;
+  const prismaClient = require('../../config/prisma');
+  const project = await prismaClient.project.findUnique({ where: { id: projectId }, select: { projectAmount: true } });
+  const contract = D(project?.projectAmount);
+  if (contract.lte(0)) return;
+  const agg = await prismaClient.payment.aggregate({
+    where: { projectId, ...(excludeId ? { id: { not: excludeId } } : {}) },
+    _sum: { amount: true },
+  });
+  const received = D(agg._sum.amount);
+  const after = received.plus(D(amount));
+  if (after.lte(contract)) return;
+  throw new AppError(409, `This takes payments received to ${money(after)}, more than the contract value of ${money(contract)}. Check the amount and project, or confirm to save anyway.`, {
+    code: 'OVERPAYMENT',
+    contract: money(contract),
+    received: money(received),
+    after: money(after),
+    excess: money(after.minus(contract)),
+  });
+}
+
 // Derives amountPaid from payment status (PAID = full, CREDIT = 0, PARTIAL = given).
 function normalizePayment(status, amount, amountPaid) {
   const amt = D(amount);
@@ -118,6 +143,7 @@ const financeService = {
     assertIn(payload.account, config.accounts.map((a) => a.key), 'account');
     await validateProject(payload.projectId);
     await validatePhase(payload.projectId, payload.phaseId);
+    await checkOverpayment(payload.projectId, payload.amount, { confirm: payload.confirmOverpay });
 
     const payment = await repo.createPayment({
       projectId: payload.projectId,
@@ -150,8 +176,12 @@ const financeService = {
     if (payload.method) assertIn(payload.method, config.methods, 'payment method');
     if (payload.account) assertIn(payload.account, config.accounts.map((a) => a.key), 'account');
     if (payload.phaseId !== undefined) await validatePhase(existing.projectId, payload.phaseId);
+    const { confirmOverpay, ...changes } = payload;
+    if (changes.amount != null && D(changes.amount).gt(D(existing.amount))) {
+      await checkOverpayment(existing.projectId, changes.amount, { excludeId: id, confirm: confirmOverpay });
+    }
 
-    const payment = await repo.updatePayment(id, payload);
+    const payment = await repo.updatePayment(id, changes);
     activity.record({ userId: actor.id, action: 'payment.updated', entityType: 'payment', entityId: id, req });
     return payment;
   },

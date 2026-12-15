@@ -20,6 +20,9 @@ const projectsController = {
   async lastReference(req, res) {
     return ok(res, await service.lastReference());
   },
+  async myTasks(req, res) {
+    return ok(res, await service.myTasks(req.user, req.query));
+  },
   async analytics(req, res) {
     return ok(res, await service.analytics());
   },

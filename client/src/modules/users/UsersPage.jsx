@@ -8,6 +8,7 @@ import { formatMoney, formatDateTime, formatDate } from '../../lib/format';
 import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert } from '../../components/ui';
 import Modal from '../../components/Modal';
 import Select from '../../components/Select';
+import HandoverModal from './HandoverModal';
 
 // Spacious user-detail view (rendered in a wide modal). Built as independent
 // sections so more (Attendance, Payments…) can be added later.
@@ -86,6 +87,24 @@ export default function UsersPage() {
   const [pwModal, setPwModal] = useState(null); // { id, name, password }
   const [saving, setSaving] = useState(false);
   const [detailUser, setDetailUser] = useState(null);
+  const [handover, setHandover] = useState(null); // { user, open, action, resolve }
+
+  // Runs `fn`; if the person still has open work, asks who takes it over and
+  // runs it again with that choice. Returns false if the user cancels.
+  const withHandover = async (user, action, fn) => {
+    try {
+      await fn(undefined);
+      return true;
+    } catch (err) {
+      const d = err?.response?.data?.error?.details;
+      if (err?.response?.status !== 409 || d?.code !== 'HANDOVER') throw err;
+      const choice = await new Promise((resolve) => setHandover({ user, open: d, action, resolve }));
+      setHandover(null);
+      if (choice === undefined) return false;
+      await fn(choice);
+      return true;
+    }
+  };
 
   const roleMap = Object.fromEntries(roles.map((r) => [r.id, r.name]));
 
@@ -139,7 +158,8 @@ export default function UsersPage() {
       };
       if (modal.editingId) {
         body.email = f.email;
-        await updateUser(modal.editingId, body);
+        const done = await withHandover({ id: modal.editingId, name: f.name }, 'save', (handoverToId) => updateUser(modal.editingId, handoverToId === undefined ? body : { ...body, handoverToId }));
+        if (!done) return;
         toast.success('User updated successfully');
       } else {
         await createUser({ ...body, email: f.email, password: f.password });
@@ -176,7 +196,7 @@ export default function UsersPage() {
     });
     if (!okToDelete) return;
     try {
-      await deleteUser(user.id);
+      if (!(await withHandover(user, 'delete', (to) => deleteUser(user.id, to)))) return;
       toast.success('User deleted');
       load();
     } catch (err) {
@@ -400,6 +420,8 @@ export default function UsersPage() {
       >
         {detailUser && <UserDetail user={detailUser} currency={currency} />}
       </Modal>
+
+      <HandoverModal request={handover} onDone={(v) => handover?.resolve(v)} />
     </div>
   );
 }

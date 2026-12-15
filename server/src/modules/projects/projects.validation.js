@@ -140,7 +140,13 @@ const taskParams = z.object({
   taskId: z.coerce.number().int().positive(),
 });
 
+const myTasksQuery = z.object({
+  status: z.enum(['open', 'all']).optional(),
+  userId: z.coerce.number().int().positive().optional(),
+});
+
 module.exports = {
+  myTasksQuery,
   createProjectSchema,
   updateProjectSchema,
   listProjectsQuery,
