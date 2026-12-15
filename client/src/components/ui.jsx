@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 // Small shared UI building blocks reused across every module.
 import { statusBadgeClass } from '../lib/status';
 
@@ -8,6 +9,54 @@ export function Spinner({ className = 'w-6 h-6' }) {
       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
     </svg>
   );
+}
+
+// Loading placeholder for a page or a list. The spinner only appears if
+// loading takes longer than a moment, so quick loads never flash a spinner;
+// the reserved height keeps the layout from jumping.
+export function PageLoader({ className = 'min-h-[160px]' }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShow(true), 250);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className={`flex items-center justify-center p-10 ${className}`} aria-busy="true" aria-label="Loading">
+      {show && <Spinner />}
+    </div>
+  );
+}
+
+// The one search box used on every list page: icon on the left, clear button
+// on the right, same height and radius as every other field. `onChange`
+// receives an input-like event so it drops into existing handlers.
+export function SearchInput({ value, onChange, placeholder = 'Search…', className = 'min-w-[220px] flex-1', autoFocus, ariaLabel }) {
+  return (
+    <div className={`relative ${className}`}>
+      <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35" />
+      </svg>
+      <input
+        type="search"
+        className="input pl-9 pr-8 [&::-webkit-search-cancel-button]:hidden"
+        placeholder={placeholder}
+        aria-label={ariaLabel || placeholder.replace(/…$/, '')}
+        value={value ?? ''}
+        autoFocus={autoFocus}
+        onChange={onChange}
+      />
+      {value ? (
+        <button type="button" aria-label="Clear search" className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600" onClick={() => onChange({ target: { value: '' }, currentTarget: { value: '' } })}>
+          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+// Row of search + filters above a list. Same spacing on every page.
+export function Toolbar({ children, className = '' }) {
+  return <div className={`mb-3 flex flex-wrap items-center gap-2 ${className}`}>{children}</div>;
 }
 
 export function FullPageLoader() {
@@ -125,7 +174,7 @@ export function Tabs({ tabs, value, onChange, right, className = 'mb-4' }) {
 export function Progress({ value = 0, color, className = '', showLabel = true, size = 'sm' }) {
   const v = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
   const h = size === 'xs' ? 'h-1' : size === 'md' ? 'h-2' : 'h-1.5';
-  const tone = color || (v >= 100 ? '#15803D' : '#F2A900');
+  const tone = color || (v >= 100 ? '#15803D' : '#4473E3');
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <div className={`${h} min-w-[3rem] flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700`}>
@@ -161,7 +210,9 @@ export function Stat({ label, value, hint, tone = 'neutral', onClick, icon, chil
         {icon && <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${ICON_TONES[tone] || ICON_TONES.neutral}`}>{icon}</span>}
         {label}
       </p>
-      <p className={`mt-1.5 truncate text-[22px] font-bold tabular-nums tracking-tight ${TONES[tone] || TONES.neutral}`}>{value}</p>
+      <p className={`mt-1.5 truncate text-[22px] font-bold tabular-nums tracking-tight ${TONES[tone] || TONES.neutral}`}>
+        {value == null ? <span className="inline-block h-[26px] w-16 animate-pulse rounded-md bg-slate-100 align-middle dark:bg-slate-700" aria-label="Loading" /> : value}
+      </p>
       {hint && <p className="mt-0.5 truncate text-xs text-slate-400">{hint}</p>}
       {children}
     </Comp>

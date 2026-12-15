@@ -6,7 +6,7 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
 import { formatDate, localDate } from '../../lib/format';
 import { listDirectory } from '../../lib/files';
-import { PageHeader, Card, Spinner, EmptyState, Alert, Progress, Stat } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Alert, Progress, Stat, PageLoader } from '../../components/ui';
 import Modal from '../../components/Modal';
 import Icon from '../../components/Icon';
 import Attachments from '../../components/Attachments';
@@ -106,7 +106,7 @@ function AssignModal({ onClose, onCreated, onManageLibrary }) {
         <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Inspection requirements</p>
         {onManageLibrary && <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline" onClick={onManageLibrary}><Icon name="settings" className="h-3.5 w-3.5" /> Manage list</button>}
       </div>
-      {!library ? <div className="flex justify-center p-6"><Spinner /></div> : <RequirementPicker library={library} value={reqs} onChange={setReqs} />}
+      {!library ? <PageLoader /> : <RequirementPicker library={library} value={reqs} onChange={setReqs} />}
     </Modal>
   );
 }
@@ -135,13 +135,13 @@ function InspectionsList({ mine = false, onChanged }) {
           {Object.entries(INSPECTION_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </Select>
       </div>
-      {!rows ? <div className="flex justify-center p-10"><Spinner /></div> : rows.length === 0 ? (
+      {!rows ? <PageLoader /> : rows.length === 0 ? (
         <EmptyState title={mine ? 'Nothing assigned to you' : 'No inspections found'} hint={!mine && can('inspections.manage') ? 'Use "New inspection" to assign one to a site inspector.' : undefined} />
       ) : (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="table-base">
-              <thead><tr><th>Inspection</th><th>Inspector</th><th>Due</th><th>Checklist</th><th>Score</th><th>Issues</th><th>Status</th></tr></thead>
+              <thead className="table-head"><tr><th>Inspection</th><th>Inspector</th><th>Due</th><th>Checklist</th><th>Score</th><th>Issues</th><th>Status</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
@@ -272,7 +272,7 @@ function InspectionDetail() {
   };
 
   if (error) return <Alert>{error}</Alert>;
-  if (!data) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (!data) return <PageLoader />;
   const isInspector = data.isInspector;
   const open = ['pending', 'assigned', 'in_progress'].includes(data.status) && (data.status !== 'pending' || canManage);
   const editable = open && (isInspector || canManage);
@@ -464,7 +464,7 @@ export function MyIssues({ compact = false }) {
   const load = useCallback(() => api.listIssues({ mine: 'true', status: 'open' }).then(setRows).catch(() => setRows([])), []);
   useEffect(() => { load(); }, [load]);
   const save = async (is, patch) => { try { await api.updateIssue(is.id, patch); toast.success('Updated'); setEdit(null); load(); } catch (e) { toast.error(errorMessage(e)); } };
-  if (!rows) return <div className="flex justify-center p-6"><Spinner /></div>;
+  if (!rows) return <PageLoader />;
   if (!rows.length) return <Card><EmptyState title="No open issues assigned to you" /></Card>;
   return (
     <div className="space-y-3">
@@ -527,13 +527,13 @@ function InspectionsHome() {
           </>
         )}
       />
-      {stats && canRead && (
+      {canRead && (
         <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
-          <Stat label="Pending / assigned" value={(stats.pending || 0) + (stats.assigned || 0)} hint={stats.pending ? `${stats.pending} without inspector` : 'Not started'} />
-          <Stat label="In progress" value={stats.in_progress || 0} tone="info" />
-          <Stat label="Needs follow-up" value={stats.follow_up || 0} tone={stats.follow_up ? 'warning' : 'neutral'} hint="Corrective actions open" />
-          <Stat label="Completed / closed" value={(stats.completed || 0) + (stats.closed || 0)} tone="success" />
-          <Stat label="Overdue" value={stats.overdue || 0} tone={stats.overdue ? 'danger' : 'neutral'} />
+          <Stat label="Pending / assigned" value={stats && (stats.pending || 0) + (stats.assigned || 0)} hint={stats?.pending ? `${stats.pending} without inspector` : 'Not started'} />
+          <Stat label="In progress" value={stats && (stats.in_progress || 0)} tone="info" hint="Being inspected" />
+          <Stat label="Needs follow-up" value={stats && (stats.follow_up || 0)} tone={stats?.follow_up ? 'warning' : 'neutral'} hint="Corrective actions open" />
+          <Stat label="Completed / closed" value={stats && (stats.completed || 0) + (stats.closed || 0)} tone="success" hint="Done" />
+          <Stat label="Overdue" value={stats && (stats.overdue || 0)} tone={stats?.overdue ? 'danger' : 'neutral'} hint="Past due date" />
         </div>
       )}
       <Tabs tabs={tabs} value={tab} onChange={setTab} />

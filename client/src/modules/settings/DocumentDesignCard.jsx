@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import api, { unwrap, errorMessage } from '../../lib/api';
 import { updateSetting } from './api';
 import { useToast } from '../../context/ToastContext';
-import { Card, Spinner } from '../../components/ui';
+import { Card, Spinner, PageLoader } from '../../components/ui';
 import { sampleData } from '../documents/PreviewModal';
 
 const PREVIEWS = [
@@ -85,7 +85,7 @@ export default function DocumentDesignCard() {
   }, [form, data, previewKey]);
 
   if (catalog === false) return null;
-  if (!catalog || !form) return <Card className="mt-4"><div className="flex justify-center p-6"><Spinner /></div></Card>;
+  if (!catalog || !form) return <Card className="mt-4"><PageLoader /></Card>;
 
   const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setDirty(true); };
   const save = async () => {

@@ -3,7 +3,7 @@ import { listRequirements, createRequirement, updateRequirement } from './api';
 import api, { unwrap, errorMessage } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { Spinner } from '../../components/ui';
+import { Spinner, PageLoader, SearchInput } from '../../components/ui';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { exportXlsx, templateXlsx, readSheet, cleanRow } from '../../lib/excel';
@@ -107,7 +107,7 @@ export default function ItemsTab({ projectId, canEdit }) {
   const toggle = (id) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const selectedItems = items.filter((x) => selected.has(x.id));
 
-  if (record === null) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (record === null) return <PageLoader />;
 
   return (
     <div className="space-y-3">
@@ -116,7 +116,7 @@ export default function ItemsTab({ projectId, canEdit }) {
           <button className={`chip ${filter === 'all' ? 'chip-on' : ''}`} onClick={() => setFilter('all')}>All {items.length}</button>
           {STATUSES.map((s) => <button key={s.key} className={`chip ${filter === s.key ? 'chip-on' : ''}`} onClick={() => setFilter(s.key)}>{s.label} {counts[s.key]}</button>)}
         </div>
-        <input className="input ml-auto w-48" placeholder="Search items…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <SearchInput className="ml-auto w-48" placeholder="Search items…" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {canEdit && <button className="btn-primary btn-sm" onClick={add}><Icon name="add" className="h-4 w-4" /> Add item</button>}
@@ -139,7 +139,7 @@ export default function ItemsTab({ projectId, canEdit }) {
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
           <table className="table-base text-[13px]">
-            <thead>
+            <thead className="table-head">
               <tr>
                 {materialsOn && <th className="w-8" />}
                 <th className="min-w-[12rem]">Item</th><th className="min-w-[14rem]">Brand / specification</th><th>Room / area</th>

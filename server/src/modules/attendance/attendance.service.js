@@ -24,6 +24,7 @@ const inScope = (scope, personType, personId, projectId) => !scope
 
 const STATUSES = ['present', 'absent', 'half_day', 'leave'];
 const { setting } = require('../../core/services/policy');
+const holidays = require('../../core/services/holidays');
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 // Attendance rules from Settings → Attendance.
@@ -153,7 +154,8 @@ const attendanceService = {
     counts.unmarked = rows.filter((x) => !x.status).length;
     counts.late = rows.filter((x) => x.late).length;
     const weekday = DAY_NAMES[new Date(`${query.date}T12:00:00Z`).getUTCDay()];
-    return { date: query.date, rows, counts, rules: r, weeklyOff: r.weeklyOff.includes(weekday) };
+    const closed = holidays.closedOn(await holidays.calendar(), query.date);
+    return { date: query.date, rows, counts, rules: r, weeklyOff: r.weeklyOff.includes(weekday), closed };
   },
 
   // Bulk upsert a day's sheet. An empty status clears the record.
@@ -239,9 +241,11 @@ const attendanceService = {
     const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const t = new Date();
     const upto = y === t.getFullYear() && m === t.getMonth() + 1 ? t.getDate() : last;
+    // Working days skip weekly offs and holidays / closures.
+    const cal = await holidays.calendar();
     let workingDays = 0;
-    for (let d = 1; d <= upto; d += 1) if (!rl.weeklyOff.includes(DAY_NAMES[new Date(Date.UTC(y, m - 1, d)).getUTCDay()])) workingDays += 1;
-    return { month: query.month, rows, workingDays, rules: rl };
+    for (let d = 1; d <= upto; d += 1) if (!holidays.closedOn(cal, `${query.month}-${String(d).padStart(2, '0')}`)) workingDays += 1;
+    return { month: query.month, rows, workingDays, rules: rl, holidays: holidays.holidaysIn(cal, query.month) };
   },
 
   // Self check-in / check-out (web or mobile) when enabled in Settings.

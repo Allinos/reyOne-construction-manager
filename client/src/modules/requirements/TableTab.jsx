@@ -3,7 +3,7 @@ import { listRequirements, createRequirement, updateRequirement, deleteRequireme
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
-import { Spinner } from '../../components/ui';
+import { Spinner, PageLoader } from '../../components/ui';
 import { useLocalStorage } from './useLocalStorage';
 import CardGrid from './CardGrid';
 import ItemModal from './ItemModal';
@@ -115,7 +115,7 @@ function TableEditor({ item, canEdit, onClose, onSaved }) {
             <col style={{ width: 40 }} />
             {columns.map((_, ci) => <col key={ci} style={{ width: widthOf(ci) }} />)}
           </colgroup>
-          <thead className="sticky top-0 z-10 bg-cream-100 dark:bg-slate-800">
+          <thead className="sticky top-0 z-10 table-head">
             <tr>
               <th className="border border-cream-300 px-1 py-1 text-xs text-slate-400 dark:border-slate-600">#</th>
               {columns.map((c, ci) => (
@@ -205,7 +205,7 @@ export default function TableTab({ projectId, canEdit }) {
     } catch (e) { toast.error(errorMessage(e)); }
   };
 
-  if (items === null) return <div className="flex justify-center p-8"><Spinner /></div>;
+  if (items === null) return <PageLoader />;
 
   return (
     <>

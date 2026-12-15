@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Card, Spinner, Alert } from '../../components/ui';
+import { Card, Spinner, Alert, PageLoader } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAuth } from '../../context/AuthContext';
@@ -60,7 +60,7 @@ export function AttendanceSettings({ settings }) {
         <label className="label">Weekly off</label>
         <div className="flex flex-wrap gap-2">
           {DAYS.map((d) => (
-            <button key={d} type="button" onClick={() => toggleDay(d)} className={`rounded-full px-3 py-1 text-xs font-medium ${f.weekly_off.includes(d) ? 'bg-brand-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-600'}`}>{d.slice(0, 3)}</button>
+            <button key={d} type="button" onClick={() => toggleDay(d)} className={`chip ${f.weekly_off.includes(d) ? 'chip-on' : ''}`}>{d.slice(0, 3)}</button>
           ))}
         </div>
         <p className="mt-1 text-[11px] text-slate-400">Used for working-day counts in the monthly summary.</p>
@@ -151,9 +151,9 @@ export function SecuritySettings({ settings }) {
           <button className="btn-danger btn-sm" onClick={signOutAll}>Sign out everyone</button>
         </div>
         {error && <div className="mt-3"><Alert>{error}</Alert></div>}
-        {!sessions ? <div className="flex justify-center p-6"><Spinner /></div> : (
+        {!sessions ? <PageLoader /> : (
           <table className="table-base mt-3">
-            <thead><tr><th>User</th><th>Role</th><th className="text-right">Sessions</th><th>Last sign-in</th></tr></thead>
+            <thead className="table-head"><tr><th>User</th><th>Role</th><th className="text-right">Sessions</th><th>Last sign-in</th></tr></thead>
             <tbody>
               {sessions.map((s) => <tr key={s.userId}><td>{s.name}<span className="block text-xs text-slate-400">{s.email}</span></td><td>{s.role}</td><td className="text-right">{s.sessions}</td><td className="text-slate-500">{s.lastLoginAt ? formatDateTime(s.lastLoginAt) : '—'}</td></tr>)}
               {sessions.length === 0 && <tr><td colSpan={4} className="text-slate-400">No active sessions.</td></tr>}

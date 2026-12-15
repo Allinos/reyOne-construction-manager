@@ -1,3 +1,4 @@
+import { Tabs } from '../../components/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import Icon from '../../components/Icon';
@@ -62,21 +63,7 @@ function Workspace({ projectId, onClose, initialTab }) {
         ) : (
           <>
             {/* Tabs */}
-            <div className="flex gap-1 overflow-x-auto border-b border-cream-300 px-3 dark:border-slate-700">
-              {tabs.map((t) => (
-                <button
-                  key={t.key}
-                  className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium ${
-                    active === t.key
-                      ? 'border-brand-500 text-brand-600'
-                      : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                  }`}
-                  onClick={() => setActive(t.key)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <Tabs className="mb-0 px-5" tabs={tabs.map((t) => ({ key: t.key, label: t.label }))} value={active} onChange={setActive} />
 
             {/* Body */}
             <div className="flex-1 overflow-y-auto p-5">

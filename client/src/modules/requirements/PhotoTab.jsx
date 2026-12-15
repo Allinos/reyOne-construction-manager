@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
-import { Spinner } from '../../components/ui';
+import { Spinner, PageLoader } from '../../components/ui';
 import Icon from '../../components/Icon';
 import Select from '../../components/Select';
 
@@ -29,9 +29,9 @@ export default function PhotoTab({ projectId, canEdit }) {
 
   // Categories may be legacy strings or { name, color } objects.
   const categories = (bootstrap?.settings?.photos?.categories || []).map((c) =>
-    typeof c === 'string' ? { name: c, color: '#7D6E5C' } : { name: c.name || '', color: c.color || '#7D6E5C' },
+    typeof c === 'string' ? { name: c, color: '#5F6B7D' } : { name: c.name || '', color: c.color || '#5F6B7D' },
   );
-  const colorFor = (name) => categories.find((c) => c.name === name)?.color || '#9A8B78';
+  const colorFor = (name) => categories.find((c) => c.name === name)?.color || '#7C889A';
 
   const load = useCallback(() => {
     listPhotos(projectId).then(setPhotos).catch((e) => toast.error(errorMessage(e)));
@@ -78,7 +78,7 @@ export default function PhotoTab({ projectId, canEdit }) {
     } catch (e) { toast.error(errorMessage(e)); }
   };
 
-  if (photos === null) return <div className="flex justify-center p-8"><Spinner /></div>;
+  if (photos === null) return <PageLoader />;
 
   const visible = filterCat ? photos.filter((p) => (p.category || '') === filterCat) : photos;
 

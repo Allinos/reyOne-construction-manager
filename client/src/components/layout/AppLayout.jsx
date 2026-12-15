@@ -1,10 +1,17 @@
-import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Suspense, useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { PageLoader } from '../ui';
+import { prefetchModules } from '../../app/modules';
 import Sidebar from './Sidebar';
 import TopNav from './TopNav';
 
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { pathname } = useLocation();
+  const section = pathname.split('/')[1] || 'home';
+  // Download every section in the background once the app is idle, so menu
+  // changes never wait for code.
+  useEffect(() => prefetchModules(), []);
 
   return (
     <div className="flex h-full bg-cream dark:bg-slate-900">
@@ -24,8 +31,10 @@ export default function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopNav onMenu={() => setMobileOpen(true)} />
         <main className="flex-1 overflow-y-auto bg-cream px-4 py-5 md:px-7 md:py-6 dark:bg-slate-900">
-          <div className="mx-auto max-w-[1440px]">
-            <Outlet />
+          <div key={section} className="page-enter mx-auto max-w-[1440px]">
+            <Suspense fallback={<PageLoader />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

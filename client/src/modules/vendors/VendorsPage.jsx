@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
-import { PageHeader, Spinner, EmptyState, Alert } from '../../components/ui';
+import { PageHeader, Spinner, EmptyState, Alert, PageLoader, SearchInput } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { formatMoney, formatDate } from '../../lib/format';
 import Modal from '../../components/Modal';
@@ -235,17 +235,14 @@ export default function VendorsPage() {
       <div className="grid gap-4 lg:grid-cols-5">
         {/* List */}
         <div className="lg:col-span-2">
-          <div className="relative mb-2">
-            <Icon name="search" className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input className="input pl-9" placeholder="Search vendors…" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </div>
+          <SearchInput className="mb-2" placeholder="Search vendors…" value={search} onChange={(e) => setSearch(e.target.value)} />
           <div className="mb-2 flex gap-1.5">
             {[['all', 'All'], ['due', 'To pay'], ['overdue', 'Overdue']].map(([k, l]) => (
               <button key={k} onClick={() => setFilter(k)} className={`chip ${filter === k ? 'chip-on' : ''}`}>{l}</button>
             ))}
           </div>
           <div className="card overflow-hidden">
-            {!items ? <div className="flex justify-center p-10"><Spinner /></div> : !shown.length ? (
+            {!items ? <PageLoader /> : !shown.length ? (
               <div className="p-6"><EmptyState title={items.length ? 'No vendors match' : 'No vendors yet'} hint={!items.length && can('vendors.create') ? 'Add your suppliers, contractors and transporters.' : undefined} /></div>
             ) : (
               <ul className="scroll-thin max-h-[70vh] divide-y divide-cream-200 overflow-y-auto dark:divide-slate-700">

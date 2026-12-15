@@ -245,7 +245,7 @@ export default function DashboardPage() {
             <Panel title="Active projects" action={<Link to="/projects" className="text-xs font-semibold text-brand-600 hover:underline">View all ›</Link>}>
               <div className="overflow-x-auto">
                 <table className="table-base">
-                  <thead><tr><th>Project</th><th>Progress</th>{showFinance && <th>Spent</th>}<th>Due</th></tr></thead>
+                  <thead className="table-head"><tr><th>Project</th><th>Progress</th>{showFinance && <th>Spent</th>}<th>Due</th></tr></thead>
                   <tbody>
                     {active.map((x) => (
                       <tr key={x.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/40">
@@ -340,7 +340,7 @@ export default function DashboardPage() {
         {showFinance && s && Number(s.totalRevenue) + Number(s.pendingPayments) > 0 && (
           <Panel title="Collections">
             <div className="px-[18px] pb-4">
-              <DonutChart data={[{ label: 'Received', value: Number(s.totalRevenue || 0), color: '#15803D' }, { label: 'Pending', value: Number(s.pendingPayments || 0), color: '#F2A900' }]} centerTop={`${Math.round((Number(s.totalRevenue) / (Number(s.totalRevenue) + Number(s.pendingPayments) || 1)) * 100)}%`} centerBottom="Collected" formatValue={money} />
+              <DonutChart data={[{ label: 'Received', value: Number(s.totalRevenue || 0), color: '#15803D' }, { label: 'Pending', value: Number(s.pendingPayments || 0), color: '#4473E3' }]} centerTop={`${Math.round((Number(s.totalRevenue) / (Number(s.totalRevenue) + Number(s.pendingPayments) || 1)) * 100)}%`} centerBottom="Collected" formatValue={money} />
             </div>
           </Panel>
         )}

@@ -4,7 +4,7 @@ import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, formatDate, localDate, localMonth } from '../../lib/format';
-import { PageHeader, Card, Spinner, EmptyState, Alert, Pagination } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Alert, Pagination, PageLoader, Stat, SearchInput } from '../../components/ui';
 import Modal from '../../components/Modal';
 import { Tabs } from '../../components/ui';
 import {
@@ -29,16 +29,6 @@ function useCurrency() {
 function usePaymentMethods() {
   const { bootstrap } = useAuth();
   return bootstrap?.settings?.finance?.payment_methods || ['Cash', 'Bank', 'UPI'];
-}
-
-function Stat({ label, value, tone = 'text-slate-800 dark:text-slate-100', sub }) {
-  return (
-    <div className="card px-4 py-3">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={`text-lg font-semibold ${tone}`}>{value}</p>
-      {sub && <p className="text-[11px] text-slate-400">{sub}</p>}
-    </div>
-  );
 }
 
 // --- Pay salary ------------------------------------------------------------
@@ -189,20 +179,20 @@ function LedgerModal({ target, onClose }) {
   return (
     <Modal open onClose={onClose} title={`Salary History · ${target.name}`} wide fullscreenable>
       {error && <Alert>{error}</Alert>}
-      {!data ? <div className="flex justify-center p-6"><Spinner /></div> : (
+      {!data ? <PageLoader /> : (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Stat label="Salary" value={data.profile ? `${money(data.profile.rate)}${data.profile.payType === 'daily' ? '/day' : '/mo'}` : '—'} />
             <Stat label="Total earned" value={money(data.totals.earned)} />
-            <Stat label="Net paid (all time)" value={money(data.totals.netPaidAllTime)} tone="text-green-600" />
-            <Stat label="Pending" value={money(data.totals.pending)} tone="text-red-600" />
-            <Stat label="Advance due" value={money(data.totals.advanceOutstanding)} tone="text-amber-600" sub={`Given ${money(data.totals.advanceGiven)} · Recovered ${money(data.totals.advanceRecovered)}`} />
+            <Stat label="Net paid (all time)" value={money(data.totals.netPaidAllTime)} tone="success" />
+            <Stat label="Pending" value={money(data.totals.pending)} tone="danger" />
+            <Stat label="Advance due" value={money(data.totals.advanceOutstanding)} tone="warning" hint={`Given ${money(data.totals.advanceGiven)} · Recovered ${money(data.totals.advanceRecovered)}`} />
           </div>
           <div>
             <h4 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Month by month</h4>
             <div className="max-h-56 overflow-auto rounded-lg border border-cream-200 dark:border-slate-700">
               <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-cream-100 text-left text-xs text-slate-500 dark:bg-slate-800"><tr><th className="px-3 py-2">Month</th><th className="px-3 py-2 text-right">Days</th><th className="px-3 py-2 text-right">Earned</th><th className="px-3 py-2 text-right">Settled</th><th className="px-3 py-2 text-right">Pending</th></tr></thead>
+                <thead className="sticky top-0 z-10 table-head"><tr><th className="px-3 py-2">Month</th><th className="px-3 py-2 text-right">Days</th><th className="px-3 py-2 text-right">Earned</th><th className="px-3 py-2 text-right">Settled</th><th className="px-3 py-2 text-right">Pending</th></tr></thead>
                 <tbody className="divide-y divide-cream-200 dark:divide-slate-700">
                   {data.months.map((m) => (
                     <tr key={m.month}><td className="px-3 py-1.5">{monthLabel(m.month)}</td><td className="px-3 py-1.5 text-right">{data.profile?.payType === 'daily' ? m.days : '—'}</td><td className="px-3 py-1.5 text-right">{money(m.earned)}</td><td className="px-3 py-1.5 text-right">{money(m.settled)}</td><td className={`px-3 py-1.5 text-right ${m.pending ? 'font-medium text-red-600' : 'text-slate-400'}`}>{money(m.pending)}</td></tr>
@@ -270,25 +260,23 @@ function MonthlyPayroll() {
         <Select className="input w-auto" value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">Everyone</option><option value="USER">Employees</option><option value="WORKFORCE">Workforce / Labour</option>
         </Select>
-        <input className="input min-w-[160px] flex-1" placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <SearchInput className="min-w-[160px] flex-1" placeholder="Search name…" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       {error && <Alert>{error}</Alert>}
-      {data && (
-        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
-          <Stat label={`Earned · ${monthLabel(month)}`} value={money(data.totals.earned)} />
-          <Stat label="Paid this month" value={money(data.totals.settled)} tone="text-green-600" />
-          <Stat label="Pending this month" value={money(data.totals.pending)} tone="text-red-600" />
-          <Stat label="Total pending (all months)" value={money(data.totals.totalPending)} tone="text-red-700" />
-          <Stat label="Advances outstanding" value={money(data.totals.advanceOutstanding)} tone="text-amber-600" />
-        </div>
-      )}
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Stat label={`Earned · ${monthLabel(month)}`} value={data && money(data.totals.earned)} />
+        <Stat label="Paid this month" value={data && money(data.totals.settled)} tone="success" />
+        <Stat label="Pending this month" value={data && money(data.totals.pending)} tone="danger" />
+        <Stat label="Total pending (all months)" value={data && money(data.totals.totalPending)} tone="danger" />
+        <Stat label="Advances outstanding" value={data && money(data.totals.advanceOutstanding)} tone="warning" />
+      </div>
       <Card className="!p-0 overflow-hidden">
-        {!data ? <div className="flex justify-center p-10"><Spinner /></div> : rows.length === 0 ? (
+        {!data ? <PageLoader /> : rows.length === 0 ? (
           <div className="p-6"><EmptyState title="No salaries configured" hint="Set up salaries in the Salary Setup tab." /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-cream-100 text-left text-slate-500 dark:bg-slate-800">
+              <thead className="table-head">
                 <tr>
                   <th className="px-4 py-3 font-medium">Name</th>
                   <th className="px-3 py-3 font-medium">Salary</th>
@@ -317,7 +305,7 @@ function MonthlyPayroll() {
                     <td className={`px-3 py-2.5 text-right ${r.advanceOutstanding ? 'text-amber-600' : 'text-slate-400'}`}>{money(r.advanceOutstanding)}</td>
                     <td className="px-4 py-2.5">
                       <div className="flex justify-end gap-1.5">
-                        {canManage && <button className="pill bg-brand-500 text-brand-900 hover:bg-brand-400" onClick={() => setPay(r)}>Pay</button>}
+                        {canManage && <button className="pill bg-brand-600 text-white hover:bg-brand-400" onClick={() => setPay(r)}>Pay</button>}
                         {canManage && <button className="pill bg-amber-50 text-amber-700 hover:bg-amber-100" onClick={() => setAdv(r)}>Advance</button>}
                         <button className="pill bg-cream-200 text-slate-600 hover:bg-cream-300" onClick={() => setLedger(r)}>History</button>
                       </div>
@@ -369,10 +357,10 @@ function SalarySetup() {
         <Select className="input w-auto" value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">Everyone</option><option value="USER">Employees</option><option value="WORKFORCE">Workforce / Labour</option>
         </Select>
-        <input className="input min-w-[160px] flex-1" placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <SearchInput className="min-w-[160px] flex-1" placeholder="Search name…" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       <Card className="!p-0 overflow-hidden">
-        {!rows ? <div className="flex justify-center p-10"><Spinner /></div> : (
+        {!rows ? <PageLoader /> : (
           <ul className="divide-y divide-cream-200 dark:divide-slate-700">
             {list.map((r) => (
               <li key={r.key} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
@@ -437,10 +425,10 @@ function PaymentsTab() {
         {period && <button className="btn-secondary" onClick={() => setPeriod('')}>Reset</button>}
       </div>
       <Card className="!p-0 overflow-hidden">
-        {!res ? <div className="flex justify-center p-10"><Spinner /></div> : res.items.length === 0 ? <div className="p-6"><EmptyState title="No salary payments" /></div> : (
+        {!res ? <PageLoader /> : res.items.length === 0 ? <div className="p-6"><EmptyState title="No salary payments" /></div> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-cream-100 text-left text-slate-500 dark:bg-slate-800"><tr><th className="px-4 py-3">Date</th><th className="px-3 py-3">Name</th><th className="px-3 py-3">Month</th><th className="px-3 py-3 text-right">Settled</th><th className="px-3 py-3 text-right">Deductions</th><th className="px-3 py-3 text-right">Net Paid</th><th className="px-3 py-3">Method</th><th className="px-4 py-3" /></tr></thead>
+              <thead className="table-head"><tr><th className="px-4 py-3">Date</th><th className="px-3 py-3">Name</th><th className="px-3 py-3">Month</th><th className="px-3 py-3 text-right">Settled</th><th className="px-3 py-3 text-right">Deductions</th><th className="px-3 py-3 text-right">Net Paid</th><th className="px-3 py-3">Method</th><th className="px-4 py-3" /></tr></thead>
               <tbody className="divide-y divide-cream-200 dark:divide-slate-700">
                 {res.items.map((p) => (
                   <tr key={p.id}>
@@ -478,7 +466,7 @@ function AdvancesTab() {
   };
   return (
     <Card className="!p-0 overflow-hidden">
-      {!rows ? <div className="flex justify-center p-10"><Spinner /></div> : rows.length === 0 ? <div className="p-6"><EmptyState title="No advances given" /></div> : (
+      {!rows ? <PageLoader /> : rows.length === 0 ? <div className="p-6"><EmptyState title="No advances given" /></div> : (
         <ul className="divide-y divide-cream-200 dark:divide-slate-700">
           {rows.map((a) => (
             <li key={a.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">

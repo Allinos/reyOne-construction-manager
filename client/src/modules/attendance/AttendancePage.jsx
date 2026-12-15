@@ -4,7 +4,7 @@ import { useToast } from '../../context/ToastContext';
 import api, { unwrap, errorMessage } from '../../lib/api';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
-import { Tabs, PageHeader, Card, Spinner, EmptyState, Alert } from '../../components/ui';
+import { Tabs, PageHeader, Card, Spinner, EmptyState, Alert, PageLoader, SearchInput } from '../../components/ui';
 import { getDay, saveDay, getSummary, listProjectsLite } from './api';
 import Select from '../../components/Select';
 import { localDate, localMonth } from '../../lib/format';
@@ -39,7 +39,7 @@ function GeoEvidence({ geo, name }) {
       {geo.outPhotoId && <button type="button" onClick={() => open(geo.outPhotoId)} className="text-[10.5px] font-medium text-slate-500 hover:underline">out selfie</button>}
       {photo && (
         <Modal open onClose={() => setPhoto(null)} title={`${name} · ${photo.caption || 'Selfie'}`}>
-          {photo.loading ? <div className="flex justify-center p-8"><Spinner /></div> : photo.error ? <p className="text-sm text-red-600">{photo.error}</p> : <img src={photo.data} alt="Selfie" className="mx-auto max-h-[60vh] rounded-lg" />}
+          {photo.loading ? <PageLoader /> : photo.error ? <p className="text-sm text-red-600">{photo.error}</p> : <img src={photo.data} alt="Selfie" className="mx-auto max-h-[60vh] rounded-lg" />}
         </Modal>
       )}
     </span>
@@ -68,6 +68,8 @@ function DailySheet() {
   const [edits, setEdits] = useState({}); // key -> { status, checkIn, checkOut, notes }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [markAnyway, setMarkAnyway] = useState(false); // closed day, but someone worked
+  useEffect(() => setMarkAnyway(false), [date]);
 
   useEffect(() => { listProjectsLite().then(setProjects); }, []);
 
@@ -168,7 +170,7 @@ function DailySheet() {
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </Select>
           </div>
-          <input className="input min-w-[160px] flex-1" placeholder="Search name…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <SearchInput className="min-w-[160px] flex-1" placeholder="Search name…" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
           {STATUS_OPTS.map((s) => (
@@ -177,8 +179,7 @@ function DailySheet() {
           <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">Unmarked: {counts.unmarked}</span>
           {data?.counts?.late > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800">Late: {data.counts.late}</span>}
           <span className="text-slate-400" title="Turn it on or off per worker in Workforce → Edit">Labour with “Take daily attendance” off are not listed</span>
-          {data?.weeklyOff && <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-blue-700">Weekly off</span>}
-          {canMark && (
+          {canMark && !(data?.closed && !markAnyway) && (
             <span className="ml-auto flex gap-2">
               <button className="btn-secondary btn-sm" onClick={() => markAll('present')} title="Marks everyone not yet marked">Mark unmarked present</button>
             </span>
@@ -188,9 +189,20 @@ function DailySheet() {
 
       {error && <Alert>{error}</Alert>}
 
+      {data?.closed && !markAnyway ? (
+        <Card className="flex flex-col items-center gap-2 py-10 text-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name="calendar" className="h-5 w-5" /></span>
+          <p className="text-base font-semibold text-slate-800 dark:text-slate-100">Business closed · {data.closed.name}</p>
+          <p className="max-w-md text-sm text-slate-500">
+            Nobody needs to be marked today and no one is counted absent.
+            {data.closed.kind === 'holiday' && (data.closed.paid ? ' Daily-wage labour is paid for this day.' : ' Daily-wage labour is not paid for this day.')}
+          </p>
+          {canMark && <button className="btn-secondary mt-2" onClick={() => setMarkAnyway(true)}>Someone worked — mark attendance</button>}
+        </Card>
+      ) : (
       <Card className="!p-0 overflow-hidden">
         {!data ? (
-          <div className="flex justify-center p-10"><Spinner /></div>
+          <PageLoader />
         ) : rows.length === 0 ? (
           <div className="p-6"><EmptyState title="No people found" hint={projectId ? 'No one is posted to this site. Set a worker\'s “Current site” in Workforce.' : 'Add employees in User Manager or labour in Workforce.'} /></div>
         ) : (
@@ -228,6 +240,7 @@ function DailySheet() {
           </ul>
         )}
       </Card>
+      )}
 
       {canMark && dirtyCount > 0 && (
         <div className="sticky bottom-4 mt-4 flex justify-end">
@@ -266,16 +279,21 @@ function MonthlySummary() {
         </div>
       </Card>
       {error && <Alert>{error}</Alert>}
-      {data?.workingDays != null && <p className="mb-2 text-xs text-slate-500">{data.workingDays} working day(s) so far this month · weekly off: {(data.rules?.weeklyOff || []).join(', ') || 'none'}</p>}
+      {data?.workingDays != null && (
+        <p className="mb-2 text-xs text-slate-500">
+          {data.workingDays} working day(s) so far this month · weekly off: {(data.rules?.weeklyOff || []).join(', ') || 'none'}
+          {data.holidays?.length ? ` · closed: ${data.holidays.map((h) => `${h.name} (${Number(h.date.slice(8))})`).join(', ')}` : ''}
+        </p>
+      )}
       <Card className="!p-0 overflow-hidden">
         {!data ? (
-          <div className="flex justify-center p-10"><Spinner /></div>
+          <PageLoader />
         ) : data.rows.length === 0 ? (
           <div className="p-6"><EmptyState title="No records" /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-cream-100 text-left text-slate-500 dark:bg-slate-800">
+              <thead className="table-head">
                 <tr>
                   <th className="px-4 py-3 font-medium">Name</th>
                   <th className="px-3 py-3 text-center font-medium text-green-700">Present</th>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal';
 import Icon from '../../components/Icon';
-import { Spinner } from '../../components/ui';
+import { Spinner, PageLoader } from '../../components/ui';
 import { printHtml } from './print';
 import { localDate } from '../../lib/format';
 
@@ -42,7 +42,7 @@ export default function PreviewModal({ open, title, load, onClose, actions }) {
       {error ? (
         <p className="text-sm text-red-600">{error}</p>
       ) : html == null ? (
-        <div className="flex justify-center p-10"><Spinner /></div>
+        <PageLoader />
       ) : (
         <iframe title={title} srcDoc={html} sandbox="allow-same-origin" className="h-[65vh] w-full rounded-lg border border-slate-200 bg-white" />
       )}

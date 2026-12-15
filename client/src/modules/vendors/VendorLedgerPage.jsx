@@ -31,7 +31,7 @@ function VendorPurchases({ vendorId }) {
       </div>
       <div className="max-h-80 overflow-auto">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-cream-100 text-left text-xs text-slate-500 dark:bg-slate-800"><tr><th className="px-4 py-2">Date</th><th className="px-3 py-2">Material</th><th className="px-3 py-2 text-right">Qty</th><th className="px-3 py-2 text-right">Rate</th><th className="px-3 py-2 text-right">Value</th><th className="px-3 py-2">Delivered to</th></tr></thead>
+          <thead className="sticky top-0 z-10 table-head"><tr><th className="px-4 py-2">Date</th><th className="px-3 py-2">Material</th><th className="px-3 py-2 text-right">Qty</th><th className="px-3 py-2 text-right">Rate</th><th className="px-3 py-2 text-right">Value</th><th className="px-3 py-2">Delivered to</th></tr></thead>
           <tbody className="divide-y divide-cream-200 dark:divide-slate-700">
             {data.items.map((i) => (
               <tr key={i.id}><td className="px-4 py-2">{formatDate(i.date)}</td><td className="px-3 py-2 font-medium">{i.materialName}</td><td className="px-3 py-2 text-right">{i.quantity} {i.unit}</td><td className="px-3 py-2 text-right">{i.rate != null ? money(i.rate) : '—'}</td><td className="px-3 py-2 text-right">{i.value != null ? money(i.value) : '—'}</td><td className="px-3 py-2 text-slate-500">{i.location}</td></tr>
@@ -95,7 +95,7 @@ export function PayModal({ vendor, bills, onClose, onDone }) {
       {f.mode === 'choose' && (
         <div className="mt-3 max-h-60 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700">
           <table className="table-base">
-            <thead><tr><th>Bill</th><th>Due</th><th className="text-right">Balance</th><th className="w-36 text-right">Pay</th></tr></thead>
+            <thead className="table-head"><tr><th>Bill</th><th>Due</th><th className="text-right">Balance</th><th className="w-36 text-right">Pay</th></tr></thead>
             <tbody>
               {open.map((b) => (
                 <tr key={b.id}>
@@ -164,7 +164,7 @@ function VendorPOs({ vendorId }) {
   return (
     <div className="card overflow-hidden">
       <table className="table-base">
-        <thead><tr><th>PO</th><th>Deliver to</th><th>Date</th><th className="text-right">Value</th><th>Received</th><th>Status</th></tr></thead>
+        <thead className="table-head"><tr><th>PO</th><th>Deliver to</th><th>Date</th><th className="text-right">Value</th><th>Received</th><th>Status</th></tr></thead>
         <tbody>{rows.map((p) => <tr key={p.id}><td><Link className="font-medium text-brand-700 hover:underline" to={`/materials?po=${p.id}`}>{p.number}</Link></td><td>{p.location}</td><td>{formatDate(p.orderDate)}</td><td className="text-right tabular-nums">{money(p.total)}</td><td>{p.receivedPct}%</td><td className="capitalize">{p.status.replace('_', ' ')}</td></tr>)}</tbody>
       </table>
     </div>
@@ -269,7 +269,7 @@ export default function VendorLedgerPage() {
             <div className="card overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="table-base">
-                  <thead><tr><th>Bill</th><th>For</th><th>Due</th><th className="text-right">Amount</th><th className="text-right">Paid</th><th className="text-right">Balance</th><th>Status</th></tr></thead>
+                  <thead className="table-head"><tr><th>Bill</th><th>For</th><th>Due</th><th className="text-right">Amount</th><th className="text-right">Paid</th><th className="text-right">Balance</th><th>Status</th></tr></thead>
                   <tbody>
                     {bills.map((b) => (
                       <tr key={b.id}>
@@ -294,7 +294,7 @@ export default function VendorLedgerPage() {
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="table-base">
-              <thead><tr><th>Date</th><th>Method</th><th className="text-right">Amount</th><th>Applied to</th><th className="text-right">Advance</th><th /></tr></thead>
+              <thead className="table-head"><tr><th>Date</th><th>Method</th><th className="text-right">Amount</th><th>Applied to</th><th className="text-right">Advance</th><th /></tr></thead>
               <tbody>
                 {data.payments.map((p) => (
                   <tr key={p.id}>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { formatMoney, formatDate } from '../../lib/format';
-import { Card, Spinner, EmptyState } from '../../components/ui';
+import { Card, Spinner, EmptyState, PageLoader, Stat } from '../../components/ui';
 import InstallmentStatus from './InstallmentStatus';
 import { getCollections } from './accountsApi';
 import Icon from '../../components/Icon';
@@ -31,25 +31,25 @@ export default function CollectionsPage() {
 
   return (
     <>
-      {data && (
-        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="card px-4 py-3"><p className="text-xs text-slate-500">Contract value</p><p className="text-lg font-semibold">{money(data.totals.value || 0)}</p></div>
-          <div className="card px-4 py-3"><p className="text-xs text-slate-500">Collected</p><p className="text-lg font-semibold text-green-600">{money(data.totals.received || 0)}</p></div>
-          <div className="card px-4 py-3"><p className="text-xs text-slate-500">Outstanding</p><p className="text-lg font-semibold text-red-600">{money(data.totals.outstanding || 0)}</p></div>
-          <div className="card px-4 py-3"><p className="text-xs text-slate-500">Overdue installments</p><p className="text-lg font-semibold text-red-700">{money(data.totals.overdue || 0)}</p></div>
-        </div>
-      )}
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Contract value" value={data && money(data.totals.value || 0)} />
+        <Stat label="Collected" value={data && money(data.totals.received || 0)} tone="success" />
+        <Stat label="Outstanding" value={data && money(data.totals.outstanding || 0)} tone="danger" />
+        <Stat label="Overdue installments" value={data && money(data.totals.overdue || 0)} tone="danger" />
+      </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        {[['project', 'Project-wise'], ['client', 'Client-wise']].map(([k, l]) => (
-          <button key={k} onClick={() => setGroupBy(k)} className={`rounded-full px-3 py-1.5 text-sm font-medium ${groupBy === k ? 'bg-brand-500 text-brand-900' : 'bg-cream-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}`}>{l}</button>
-        ))}
+        <div className="segmented">
+          {[['project', 'Project-wise'], ['client', 'Client-wise']].map(([k, l]) => (
+            <button key={k} type="button" onClick={() => setGroupBy(k)} className={`seg ${groupBy === k ? 'seg-on' : ''}`}>{l}</button>
+          ))}
+        </div>
         <label className="ml-auto flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><input type="checkbox" checked={onlyDue} onChange={(e) => setOnlyDue(e.target.checked)} /> Only with outstanding</label>
       </div>
       <Card className="!p-0 overflow-hidden">
-        {!data ? <div className="flex justify-center p-10"><Spinner /></div> : rows.length === 0 ? <div className="p-6"><EmptyState title="Nothing to show" /></div> : (
+        {!data ? <PageLoader /> : rows.length === 0 ? <div className="p-6"><EmptyState title="Nothing to show" /></div> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-cream-100 text-left text-slate-500 dark:bg-slate-800">
+              <thead className="table-head">
                 <tr>
                   <th className="px-4 py-3">{groupBy === 'client' ? 'Client' : 'Project'}</th>
                   {groupBy === 'client' && <th className="px-3 py-3 text-right">Projects</th>}

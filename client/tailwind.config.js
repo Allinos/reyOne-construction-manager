@@ -5,52 +5,55 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Brand palette — amber (#F2A900) is the 10% accent for primary actions,
-        // burnt orange (#CC6E02) for links/active text, dark brown (#4A2700)
-        // for the sidebar and headings, light cream (#F8E4A8) for highlights.
+        // "Calm Slate" palette: cool neutral surfaces (most of the screen), one
+        // calm blue accent for primary actions, links and selection. Green,
+        // amber and red are kept for status only (done / warning / overdue).
         brand: {
-          50: '#FEF9EA',
-          100: '#FCF1CF',
-          200: '#F8E4A8',
-          300: '#F5CF5E',
-          400: '#F4B92A',
-          500: '#F2A900',
-          600: '#CC6E02',
-          700: '#A65A02',
-          800: '#7A4101',
-          900: '#4A2700',
+          50: '#EFF4FE',
+          100: '#DDE7FC',
+          200: '#C2D4FA',
+          300: '#98B6F5',
+          400: '#6A93EE',
+          500: '#4473E3',
+          600: '#2F5BCB',
+          700: '#2649A6',
+          800: '#223E85',
+          900: '#1F3566',
         },
-        // Warm neutral surfaces (70% of the screen).
+        // Page background and quiet fills (kept under the old "cream" name so
+        // every screen picks the new colours up without edits).
         cream: {
-          DEFAULT: '#F7F4EE',
-          50: '#FBF9F5',
-          100: '#FBF9F5',
-          200: '#F1EBDF',
-          300: '#E2D9C8',
+          DEFAULT: '#F4F6F9',
+          50: '#FAFBFC',
+          100: '#F7F9FB',
+          200: '#EDF1F5',
+          300: '#DFE5EC',
         },
-        // "Warm Site" neutrals: the grey scale is tinted brown so text, borders
-        // and dark-mode surfaces all sit in the brand's warm family.
+        // Cool grey text and border scale. 400 is darkened a little so hints
+        // stay readable on white.
         slate: {
-          50: '#FBF9F5',
-          100: '#F3EEE5',
-          200: '#ECE6DA',
-          300: '#D9CFBD',
-          400: '#9A8B78',
-          500: '#7D6E5C',
-          600: '#5B4B3A',
-          700: '#3A3026',
-          800: '#1D1812',
-          900: '#14100B',
-          950: '#0D0A07',
+          50: '#F8FAFC',
+          100: '#F1F4F8',
+          200: '#E4E9EF',
+          300: '#CDD5DF',
+          400: '#7C889A',
+          500: '#5F6B7D',
+          600: '#465264',
+          700: '#334050',
+          800: '#1F2937',
+          900: '#121A26',
+          950: '#0B111A',
         },
       },
       borderRadius: {
-        xl: '14px',
-        '2xl': '18px',
+        // One radius scale everywhere: 8px controls, 12px cards, 16px dialogs.
+        lg: '8px',
+        xl: '12px',
+        '2xl': '16px',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(31,20,8,.04), 0 4px 16px rgba(31,20,8,.05)',
-        pop: '0 12px 40px rgba(31,20,8,.18)',
+        card: '0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.04)',
+        pop: '0 12px 32px rgba(16,24,40,.14)',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],

@@ -4,7 +4,7 @@ import api, { unwrap } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../lib/api';
-import { Card, Spinner, Alert } from '../../components/ui';
+import { Card, Spinner, Alert, PageLoader } from '../../components/ui';
 import DocumentDesignCard, { saveBranding } from './DocumentDesignCard';
 
 const fields = [
@@ -82,7 +82,7 @@ export default function CompanyPage() {
     getCompany().then((c) => setForm(c || {})).catch(() => setForm({}));
   }, []);
 
-  if (!form) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (!form) return <PageLoader />;
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 

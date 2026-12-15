@@ -6,7 +6,7 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
 import { formatDate, formatDateTime } from '../../lib/format';
 import { listDirectory } from '../../lib/files';
-import { PageHeader, Spinner, EmptyState, Tabs, Stat } from '../../components/ui';
+import { PageHeader, Spinner, EmptyState, Tabs, Stat, PageLoader, SearchInput } from '../../components/ui';
 import Modal from '../../components/Modal';
 import Attachments from '../../components/Attachments';
 import Select from '../../components/Select';
@@ -308,10 +308,7 @@ export default function QueriesPage() {
       )}
       <Tabs tabs={[{ key: 'mine', label: 'Involving me' }, { key: 'assigned', label: 'Assigned to me' }, { key: 'raised', label: 'Raised by me' }, { key: 'all', label: 'All I can see' }]} value={scope} onChange={setScope} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
-          <Icon name="search" className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input className="input pl-9" placeholder="Search subject, number or location…" value={filters.search} onChange={(e) => set('search', e.target.value)} />
-        </div>
+        <SearchInput className="min-w-[200px] flex-1" placeholder="Search subject, number or location…" value={filters.search} onChange={(e) => set('search', e.target.value)} />
         <Select className="input w-auto" value={filters.projectId} searchable clearable placeholder="All projects" onChange={(e) => set('projectId', e.target.value)}><option value="">All projects</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
         <Select className="input w-auto" value={filters.type} onChange={(e) => set('type', e.target.value)}><option value="">All types</option>{Object.entries(QTYPE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
         {filters.overdue && <button className="btn-secondary btn-sm" onClick={() => set('overdue', '')}>Overdue only ×</button>}
@@ -324,7 +321,7 @@ export default function QueriesPage() {
         </div>
         <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300"><input type="checkbox" checked={group} onChange={(e) => setGroup(e.target.checked)} /> Group by project</label>
       </div>
-      {!rows ? <div className="flex justify-center p-10"><Spinner /></div> : rows.length === 0 ? (
+      {!rows ? <PageLoader /> : rows.length === 0 ? (
         <EmptyState title="No queries here" hint={can('queries.create') ? 'Raise a query when site needs an answer, a clarification or a decision.' : undefined} />
       ) : group ? (
         <div className="space-y-4">
@@ -342,7 +339,7 @@ export default function QueriesPage() {
                 </div>
                 <div className="overflow-x-auto">
                   <table className="table-base">
-                    <thead><tr><th>Query</th><th>Responsible</th><th>Status</th><th>Outcome / resolution</th></tr></thead>
+                    <thead className="table-head"><tr><th>Query</th><th>Responsible</th><th>Status</th><th>Outcome / resolution</th></tr></thead>
                     <tbody>{g.rows.map((q) => <QueryRow key={q.id} q={q} onOpen={() => open(q)} />)}</tbody>
                   </table>
                 </div>
@@ -354,7 +351,7 @@ export default function QueriesPage() {
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="table-base">
-              <thead><tr><th>Query · project</th><th>Responsible</th><th>Status</th><th>Outcome / resolution</th></tr></thead>
+              <thead className="table-head"><tr><th>Query · project</th><th>Responsible</th><th>Status</th><th>Outcome / resolution</th></tr></thead>
               <tbody>{rows.map((q) => <QueryRow key={q.id} q={q} showProject onOpen={() => open(q)} />)}</tbody>
             </table>
           </div>

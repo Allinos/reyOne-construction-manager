@@ -7,7 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, toAmount, localDate } from '../../lib/format';
 import Modal from '../../components/Modal';
-import { Spinner } from '../../components/ui';
+import { Spinner, PageLoader } from '../../components/ui';
 import SearchSelect from '../../components/SearchSelect';
 import Select from '../../components/Select';
 
@@ -157,7 +157,7 @@ export default function ExpenseFormModal({ open, onClose, scope, editing, onSave
     >
       {error && <div className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</div>}
       {!form ? (
-        <div className="flex justify-center p-6"><Spinner /></div>
+        <PageLoader />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {isProject && (

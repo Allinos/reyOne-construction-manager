@@ -3,7 +3,7 @@ import { listRequirements, createRequirement, updateRequirement, deleteRequireme
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
-import { Spinner } from '../../components/ui';
+import { Spinner, PageLoader } from '../../components/ui';
 import { useLocalStorage } from './useLocalStorage';
 import CardGrid from './CardGrid';
 import ItemModal from './ItemModal';
@@ -93,7 +93,7 @@ export default function TextTab({ projectId, canEdit }) {
     } catch (e) { toast.error(errorMessage(e)); }
   };
 
-  if (items === null) return <div className="flex justify-center p-8"><Spinner /></div>;
+  if (items === null) return <PageLoader />;
 
   return (
     <>

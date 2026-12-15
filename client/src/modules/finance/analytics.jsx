@@ -3,7 +3,7 @@ import { getAnalytics } from './api';
 import { useAuth } from '../../context/AuthContext';
 import { errorMessage } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
-import { Spinner, Alert, Card } from '../../components/ui';
+import { Spinner, Alert, Card, PageLoader } from '../../components/ui';
 import { BarChart, HBars } from '../../components/charts';
 
 function useAnalytics(open) {
@@ -32,7 +32,7 @@ export function FinanceAnalytics({ open }) {
   const currency = bootstrap?.company?.currency || 'INR';
   const { data, error } = useAnalytics(open);
   if (error) return <Alert>{error}</Alert>;
-  if (!data) return <div className="flex justify-center p-6"><Spinner /></div>;
+  if (!data) return <PageLoader />;
 
   return (
     <>
@@ -61,7 +61,7 @@ export function ExpenseAnalytics({ open }) {
   const currency = bootstrap?.company?.currency || 'INR';
   const { data, error } = useAnalytics(open);
   if (error) return <Alert>{error}</Alert>;
-  if (!data) return <div className="flex justify-center p-6"><Spinner /></div>;
+  if (!data) return <PageLoader />;
 
   return (
     <>

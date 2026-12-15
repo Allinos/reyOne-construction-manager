@@ -5,7 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, formatDate, localDate, localMonth } from '../../lib/format';
-import { PageHeader, Card, Spinner, EmptyState, Pagination, Stat } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Pagination, Stat, PageLoader, SearchInput } from '../../components/ui';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { Tabs } from '../../components/ui';
@@ -195,7 +195,7 @@ function RequestsTab({ lookups, onChanged, openNew, onCreatePO }) {
         ))}
         <p className="ml-auto hidden text-xs text-slate-400 lg:block">Site raises request → manager approves → store dispatches to site</p>
       </div>
-      {!rows ? <div className="flex justify-center p-10"><Spinner /></div> : rows.length === 0 ? <EmptyState title="No material requests" hint="Sites can request materials with the Request material button." /> : (
+      {!rows ? <PageLoader /> : rows.length === 0 ? <EmptyState title="No material requests" hint="Sites can request materials with the Request material button." /> : (
         <div className="space-y-3">
           {rows.map((r) => (
             <div key={r.id} className="card p-4">
@@ -400,10 +400,7 @@ function InventoryTab({ lookups, openOp, refreshKey }) {
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
-          <Icon name="search" className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input className="input pl-9" placeholder="Search materials…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
+        <SearchInput className="min-w-[200px] flex-1" placeholder="Search materials…" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Select className="input w-auto" value={location} onChange={(e) => setLocation(e.target.value)}>
           <option value="all">All locations</option>
           <option value="store">Central store</option>
@@ -420,14 +417,14 @@ function InventoryTab({ lookups, openOp, refreshKey }) {
         {can('materials.manage') && <button className="btn-secondary" onClick={() => setEdit({ name: '', unit: 'nos', category: '', reorderLevel: '', notes: '' })}><Icon name="add" className="h-4 w-4" /> Add material</button>}
       </div>
       <div className="card overflow-hidden">
-        {siteRows === undefined ? <div className="flex justify-center p-10"><Spinner /></div> : lookups.materials.length === 0 ? (
+        {siteRows === undefined ? <PageLoader /> : lookups.materials.length === 0 ? (
           <div className="p-6"><EmptyState title="No materials yet" hint={can('materials.manage') ? 'Add cement, steel, sand, bricks… then record purchases.' : undefined} /></div>
         ) : list.length === 0 ? (
           <div className="p-6"><EmptyState title="Nothing matches" hint={location !== 'all' && location !== 'store' ? 'No stock at this site yet — transfer from the store or record a delivery.' : 'Try another search or filter.'} /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="table-base">
-              <thead>
+              <thead className="table-head">
                 <tr>
                   <th>Material</th>
                   {location === 'all' && <><th className="text-right">Store</th><th className="text-right">At sites</th><th className="text-right">Total</th></>}
@@ -497,10 +494,10 @@ function MovementsTab({ lookups, refreshKey }) {
         <Select className="input w-auto" value={filters.type} onChange={(e) => set('type', e.target.value)}><option value="">All types</option>{Object.entries(TYPE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
       </div>
       <Card className="!p-0 overflow-hidden">
-        {!res ? <div className="flex justify-center p-10"><Spinner /></div> : res.items.length === 0 ? <div className="p-6"><EmptyState title="No movements" /></div> : (
+        {!res ? <PageLoader /> : res.items.length === 0 ? <div className="p-6"><EmptyState title="No movements" /></div> : (
           <div className="overflow-x-auto">
             <table className="table-base">
-              <thead><tr><th className="px-4 py-3">Date</th><th className="px-3 py-3">Material</th><th className="px-3 py-3">Type</th><th className="px-3 py-3">Location</th><th className="px-3 py-3 text-right">Qty</th><th className="px-3 py-3">Vendor / Notes</th></tr></thead>
+              <thead className="table-head"><tr><th className="px-4 py-3">Date</th><th className="px-3 py-3">Material</th><th className="px-3 py-3">Type</th><th className="px-3 py-3">Location</th><th className="px-3 py-3 text-right">Qty</th><th className="px-3 py-3">Vendor / Notes</th></tr></thead>
               <tbody>
                 {res.items.map((m) => (
                   <tr key={m.id}>
@@ -538,9 +535,9 @@ function ConsumptionTab({ lookups }) {
         <Select className="input w-auto" value={projectId} onChange={(e) => setProjectId(e.target.value)}><option value="">All sites</option>{lookups.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
       </div>
       <Card className="!p-0 overflow-hidden">
-        {!rows ? <div className="flex justify-center p-10"><Spinner /></div> : rows.length === 0 ? <div className="p-6"><EmptyState title="No usage recorded" hint="Site usage and wastage appear here with their estimated cost." /></div> : (
+        {!rows ? <PageLoader /> : rows.length === 0 ? <div className="p-6"><EmptyState title="No usage recorded" hint="Site usage and wastage appear here with their estimated cost." /></div> : (
           <table className="table-base">
-            <thead><tr><th>Site</th><th>Material</th><th className="text-right">Consumed</th><th className="text-right">Wasted</th><th className="text-right">Avg rate</th><th className="text-right">Est. cost</th></tr></thead>
+            <thead className="table-head"><tr><th>Site</th><th>Material</th><th className="text-right">Consumed</th><th className="text-right">Wasted</th><th className="text-right">Avg rate</th><th className="text-right">Est. cost</th></tr></thead>
             <tbody>
               {rows.map((r) => <tr key={`${r.projectId}-${r.materialId}`}><td>{r.projectName}</td><td className="font-medium">{r.materialName}</td><td className="text-right font-semibold tabular-nums">{qty(r.quantity, r.unit)}</td><td className={`text-right tabular-nums ${r.wasted > 0 ? 'text-red-600' : 'text-slate-400'}`}>{r.wasted > 0 ? qty(r.wasted, r.unit) : '—'}</td><td className="text-right tabular-nums text-slate-500">{r.avgRate ? <MoneyCell v={r.avgRate} /> : '—'}</td><td className="text-right tabular-nums">{r.cost ? <MoneyCell v={r.cost} /> : '—'}</td></tr>)}
             </tbody>
@@ -594,13 +591,13 @@ export default function MaterialsPage() {
           </>
         }
       />
-      {stats && (
+      {(
         <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
-          <Stat label="Materials" value={stats.materials} />
-          <Stat label="Low / out of stock" value={stats.lowStock} tone={stats.lowStock ? 'danger' : 'neutral'} hint="Below reorder level in store" />
-          <Stat label="Requests pending" value={stats.pendingRequests} tone={stats.pendingRequests ? 'warning' : 'neutral'} onClick={() => setTab('requests')} hint={stats.toDispatch ? `${stats.toDispatch} approved, to supply` : 'Awaiting approval'} />
-          <Stat label="Open purchase orders" value={stats.openPurchaseOrders ?? 0} tone={stats.openPurchaseOrders ? 'info' : 'neutral'} onClick={() => setTab('pos')} hint="Awaiting delivery" />
-          {stats.purchaseValueThisMonth != null && <Stat label="Purchases this month" value={shortMoney(stats.purchaseValueThisMonth)} hint={formatMoney(stats.purchaseValueThisMonth, bootstrap?.company?.currency || 'INR')} />}
+          <Stat label="Materials" value={stats?.materials} hint="In the catalogue" />
+          <Stat label="Low / out of stock" value={stats?.lowStock} tone={stats?.lowStock ? 'danger' : 'neutral'} hint="Below reorder level in store" />
+          <Stat label="Requests pending" value={stats?.pendingRequests} tone={stats?.pendingRequests ? 'warning' : 'neutral'} onClick={() => setTab('requests')} hint={stats?.toDispatch ? `${stats.toDispatch} approved, to supply` : 'Awaiting approval'} />
+          <Stat label="Open purchase orders" value={stats && (stats.openPurchaseOrders ?? 0)} tone={stats?.openPurchaseOrders ? 'info' : 'neutral'} onClick={() => setTab('pos')} hint="Awaiting delivery" />
+          {stats?.purchaseValueThisMonth != null && <Stat label="Purchases this month" value={shortMoney(stats.purchaseValueThisMonth)} hint={formatMoney(stats.purchaseValueThisMonth, bootstrap?.company?.currency || 'INR')} />}
         </div>
       )}
       <Tabs

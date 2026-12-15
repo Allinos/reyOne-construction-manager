@@ -9,7 +9,7 @@ import PaymentFormModal from './PaymentFormModal';
 import { useAuth } from '../../context/AuthContext';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, formatDate } from '../../lib/format';
-import { Card, Spinner, EmptyState, Alert, StatusBadge } from '../../components/ui';
+import { Card, Spinner, EmptyState, Alert, StatusBadge, PageLoader } from '../../components/ui';
 import Icon from '../../components/Icon';
 
 // Truncated note that reveals the full text on hover (native tooltip) and on
@@ -158,18 +158,18 @@ export default function ProjectFinancePage() {
   }, [projects, view]);
 
   if (error) return <Alert>{error}</Alert>;
-  if (!projects) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (!projects) return <PageLoader />;
   if (projects.length === 0) return <EmptyState title="No projects yet" hint="Create a project to track its finances." />;
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       {/* Project list — scrolls independently so the page doesn't move */}
       <div className="lg:col-span-1 lg:sticky lg:top-4 lg:self-start">
-        <div className="mb-3 flex overflow-hidden rounded-lg border border-cream-300 text-sm dark:border-slate-700">
+        <div className="segmented mb-3 flex w-full">
           {['project', 'client'].map((v) => (
             <button
               key={v}
-              className={`flex-1 px-3 py-1.5 ${view === v ? 'bg-brand-500 text-brand-900' : 'bg-white text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}
+              className={`seg ${view === v ? 'seg-on' : ''}`}
               onClick={() => setView(v)}
             >
               {v === 'project' ? 'Project-wise' : 'Client-wise'}
@@ -186,7 +186,7 @@ export default function ProjectFinancePage() {
       {/* Detail */}
       <div className="lg:col-span-2">
         {!summary ? (
-          <div className="flex justify-center p-10"><Spinner /></div>
+          <PageLoader />
         ) : (
           <div className="space-y-6">
             <div>
@@ -223,7 +223,7 @@ export default function ProjectFinancePage() {
                 <>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                      <thead className="text-left text-xs text-slate-400">
+                      <thead className="table-head">
                         <tr>
                           <th className="py-1.5 font-medium">Category</th>
                           <th className="py-1.5 font-medium">Date</th>

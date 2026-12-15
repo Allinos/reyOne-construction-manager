@@ -6,6 +6,7 @@ const AppError = require('../../core/errors/AppError');
 const activity = require('../../core/services/activityLog');
 const { listPeople, resolvePeople, keyOf, userNames } = require('../../core/services/people');
 const { getPagination, buildMeta } = require('../../core/utils/pagination');
+const holidays = require('../../core/services/holidays');
 
 const D = (v) => new Prisma.Decimal(v || 0);
 const num = (v) => Number(v || 0);
@@ -95,9 +96,27 @@ async function computeLedgers(refs, upToMonth) {
     });
   }
   const daysByKeyMonth = new Map();
+  const marked = new Set();
   for (const a of attendance) {
     const k = `${keyOf(a.personType, a.personId)}|${ym(a.date)}`;
     daysByKeyMonth.set(k, (daysByKeyMonth.get(k) || 0) + (WEIGHT[a.status] || 0));
+    marked.add(`${keyOf(a.personType, a.personId)}|${a.date.toISOString().slice(0, 10)}`);
+  }
+  // Paid holidays count as a day worked for daily-wage staff (unless they
+  // were marked that day anyway). Only holidays already passed are earned.
+  if (dailyRefs.length) {
+    const cal = await holidays.calendar();
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const paid = [...cal.holidays.entries()].filter(([d, h]) => h.paid && d <= todayIso);
+    for (const p of dailyRefs) {
+      const k = keyOf(p.personType, p.personId);
+      const from = startOf(p);
+      for (const [d] of paid) {
+        if (d.slice(0, 7) < from || d.slice(0, 7) > upToMonth || marked.has(`${k}|${d}`)) continue;
+        const mk = `${k}|${d.slice(0, 7)}`;
+        daysByKeyMonth.set(mk, (daysByKeyMonth.get(mk) || 0) + 1);
+      }
+    }
   }
 
   const out = new Map();

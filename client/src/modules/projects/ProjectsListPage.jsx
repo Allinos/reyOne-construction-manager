@@ -5,13 +5,13 @@ import { listProjects } from './api';
 import { useAuth } from '../../context/AuthContext';
 import { errorMessage } from '../../lib/api';
 import { formatDate } from '../../lib/format';
-import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert, Progress } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert, Progress, PageLoader, SearchInput } from '../../components/ui';
 import AnalyticsModal, { AnalyticsButton } from '../../components/AnalyticsModal';
 import { ProjectAnalytics } from './analytics';
 import Select from '../../components/Select';
 import Icon from '../../components/Icon';
 
-const COVERS = ['#d9c3a0,#8a6a42', '#c9d3d8,#6e7f88', '#e3d5b8,#a0835a', '#d6e2d3,#6f8a6a', '#e8d9c4,#9b7b52', '#d8d4e6,#76709a', '#e6cfc3,#9a6650'];
+const COVERS = ['#dbe4f3,#6d86b3', '#d7e6e4,#5f8a86', '#e3e0ef,#7a74a6', '#dde7dc,#6c8c69', '#e6e2dc,#8a7f72', '#d9e3ec,#61798f', '#ece0e3,#9a6f79'];
 const initials = (n) => (n || '?').split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 const AV = ['bg-brand-200 text-brand-900', 'bg-blue-100 text-blue-800', 'bg-emerald-100 text-emerald-800', 'bg-purple-100 text-purple-800'];
 const short = (v) => {
@@ -151,10 +151,7 @@ export default function ProjectsListPage() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Icon name="search" className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input className="input w-56 pl-9" placeholder="Search name, client, ref…" value={filters.search} onChange={(e) => update({ search: e.target.value })} />
-          </div>
+          <SearchInput className="min-w-[220px] flex-1" placeholder="Search name, client, ref…" value={filters.search} onChange={(e) => update({ search: e.target.value })} />
           <Select className="input w-auto" value={filters.category} onChange={(e) => update({ category: e.target.value })}>
             <option value="">All categories</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -174,7 +171,7 @@ export default function ProjectsListPage() {
       {error && <Alert>{error}</Alert>}
 
       {loading ? (
-        <div className="flex justify-center p-10"><Spinner /></div>
+        <PageLoader />
       ) : shown.length === 0 ? (
         <EmptyState title="No projects here" hint={can('projects.create') && !items.length ? 'Add your first project to get started.' : 'Try another filter.'} />
       ) : view === 'grid' ? (
@@ -185,7 +182,7 @@ export default function ProjectsListPage() {
         <Card className="!p-0 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="table-base">
-              <thead><tr><th>Project</th><th>Client</th><th>Stage</th><th>Progress</th><th>Contract</th><th>Handover</th><th>Status</th></tr></thead>
+              <thead className="table-head"><tr><th>Project</th><th>Client</th><th>Stage</th><th>Progress</th><th>Contract</th><th>Handover</th><th>Status</th></tr></thead>
               <tbody>
                 {shown.map((p) => {
                   const h = health(p);

@@ -4,7 +4,7 @@ import api, { unwrap, errorMessage } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatMoney, formatDate, formatDateTime } from '../../lib/format';
-import { Card, Spinner } from '../../components/ui';
+import { Card, Spinner, PageLoader } from '../../components/ui';
 import Attachments from '../../components/Attachments';
 import InstallmentStatus from '../finance/InstallmentStatus';
 import { getReceipt } from '../finance/accountsApi';
@@ -21,7 +21,7 @@ export function ClientAccount({ clientId }) {
   const [data, setData] = useState(null);
   useEffect(() => { unwrap(api.get(`/clients/${clientId}/account`)).then(setData).catch(() => setData({ restricted: true })); }, [clientId]);
   if (!can('finance.read')) return null;
-  if (!data) return <div className="flex justify-center p-6"><Spinner /></div>;
+  if (!data) return <PageLoader />;
   if (data.restricted) return null;
   const receipt = async (id) => { try { const { html } = await getReceipt(id); printHtml(html); } catch (e) { alert(errorMessage(e)); } };
 
@@ -39,7 +39,7 @@ export function ClientAccount({ clientId }) {
           <div className="border-b border-cream-300 px-5 py-3 font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">Payment Schedule</div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-cream-100 text-left text-xs text-slate-500 dark:bg-slate-800"><tr><th className="px-4 py-2">Project</th><th className="px-3 py-2">Installment</th><th className="px-3 py-2">Due</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2 text-right">Balance</th><th className="px-3 py-2">Status</th></tr></thead>
+              <thead className="table-head"><tr><th className="px-4 py-2">Project</th><th className="px-3 py-2">Installment</th><th className="px-3 py-2">Due</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2 text-right">Balance</th><th className="px-3 py-2">Status</th></tr></thead>
               <tbody className="divide-y divide-cream-200 dark:divide-slate-700">
                 {data.projects.flatMap((p) => p.installments.map((i) => (
                   <tr key={i.id} className="cursor-pointer hover:bg-cream-50 dark:hover:bg-slate-800/60" onClick={() => navigate(`/finance/project?projectId=${p.projectId}`)}>
@@ -62,7 +62,7 @@ export function ClientAccount({ clientId }) {
         {data.payments.length === 0 ? <p className="p-5 text-sm text-slate-400">No payments received yet.</p> : (
           <div className="max-h-96 overflow-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-cream-100 text-left text-xs text-slate-500 dark:bg-slate-800"><tr><th className="px-4 py-2">Date</th><th className="px-3 py-2">Project</th><th className="px-3 py-2">Method</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2" /></tr></thead>
+              <thead className="sticky top-0 z-10 table-head"><tr><th className="px-4 py-2">Date</th><th className="px-3 py-2">Project</th><th className="px-3 py-2">Method</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2" /></tr></thead>
               <tbody className="divide-y divide-cream-200 dark:divide-slate-700">
                 {data.payments.map((p) => (
                   <tr key={p.id}>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { formatMoney } from '../../lib/format';
-import { Card, Spinner, EmptyState } from '../../components/ui';
+import { Card, Spinner, EmptyState, PageLoader } from '../../components/ui';
 import { BarChart, HBars } from '../../components/charts';
 import { getExpenseReport } from './accountsApi';
 import Select from '../../components/Select';
@@ -27,7 +27,7 @@ export default function ReportsPage() {
         <Select className="input w-auto" value={scope} onChange={(e) => setScope(e.target.value)}><option value="">All expenses</option><option value="PROJECT">Project expenses</option><option value="COMPANY">Company expenses</option></Select>
         <button className="btn-secondary ml-auto" onClick={() => window.print()}>Print</button>
       </div>
-      {!data ? <div className="flex justify-center p-10"><Spinner /></div> : (
+      {!data ? <PageLoader /> : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3">
             <div className="card px-4 py-3"><p className="text-xs text-slate-500">Total {year}</p><p className="text-lg font-semibold text-red-600">{money(data.total)}</p></div>
@@ -36,14 +36,14 @@ export default function ReportsPage() {
           </div>
           <Card className="mb-4">
             <h3 className="mb-3 font-semibold text-slate-700 dark:text-slate-200">Monthly expenses · {year}</h3>
-            <BarChart labels={MONTHS.map((m, i) => `${year}-${String(i + 1).padStart(2, '0')}`)} series={[{ name: 'Expenses', color: '#CC6E02', values: data.months }]} formatValue={money} />
+            <BarChart labels={MONTHS.map((m, i) => `${year}-${String(i + 1).padStart(2, '0')}`)} series={[{ name: 'Expenses', color: '#2F5BCB', values: data.months }]} formatValue={money} />
           </Card>
           {data.categories.length === 0 ? <Card><EmptyState title="No expenses this year" /></Card> : (
             <Card className="mb-4 !p-0 overflow-hidden">
               <div className="border-b border-cream-200 px-4 py-3 font-semibold dark:border-slate-700">Category × Month</div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-cream-100 text-slate-500 dark:bg-slate-800"><tr><th className="sticky left-0 bg-cream-100 px-3 py-2 text-left dark:bg-slate-800">Category</th>{MONTHS.map((m) => <th key={m} className="px-2 py-2 text-right">{m}</th>)}<th className="px-3 py-2 text-right">Total</th></tr></thead>
+                  <thead className="table-head"><tr><th className="sticky left-0 bg-cream-100 px-3 py-2 text-left dark:bg-slate-800">Category</th>{MONTHS.map((m) => <th key={m} className="px-2 py-2 text-right">{m}</th>)}<th className="px-3 py-2 text-right">Total</th></tr></thead>
                   <tbody className="divide-y divide-cream-200 dark:divide-slate-700">
                     {data.categories.map((c) => (
                       <tr key={c.category}><td className="sticky left-0 bg-white px-3 py-2 font-medium dark:bg-slate-900">{c.category}</td>{c.months.map((v, i) => <td key={i} className={`px-2 py-2 text-right ${v ? '' : 'text-slate-300'}`}>{short(v)}</td>)}<td className="px-3 py-2 text-right font-semibold">{money(c.total)}</td></tr>

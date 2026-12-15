@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import api, { unwrap, errorMessage } from '../../lib/api';
-import { Card, Alert, Spinner } from '../../components/ui';
+import { Card, Alert, Spinner, PageLoader } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { listModules, toggleModule } from '../modulemanager/api';
 import { updateSetting } from './api';
@@ -126,7 +126,7 @@ export default function MobileAppPage() {
     try { await navigator.clipboard.writeText(text); toast.success(`${what} copied`); } catch { toast.error('Copy failed — select and copy manually'); }
   };
 
-  if (!modules) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (!modules) return <PageLoader />;
   const on = !!mobile?.enabled;
   const insecure = cleanUrl.startsWith('http://') && !/localhost|127\.0\.0\.1/.test(cleanUrl);
 

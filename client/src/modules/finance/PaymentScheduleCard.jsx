@@ -79,7 +79,7 @@ export default function PaymentScheduleCard({ projectId, refreshKey }) {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-cream-100 text-left text-xs text-slate-500 dark:bg-slate-800"><tr><th className="px-5 py-2">Installment</th><th className="px-3 py-2">Due</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2 text-right">Paid</th><th className="px-3 py-2 text-right">Balance</th><th className="px-3 py-2">Status</th><th className="px-3 py-2" /></tr></thead>
+            <thead className="table-head"><tr><th className="px-5 py-2">Installment</th><th className="px-3 py-2">Due</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2 text-right">Paid</th><th className="px-3 py-2 text-right">Balance</th><th className="px-3 py-2">Status</th><th className="px-3 py-2" /></tr></thead>
             <tbody className="divide-y divide-cream-200 dark:divide-slate-700">
               {data.installments.map((i) => (
                 <tr key={i.id}>

@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listNotifications, unreadCount, markRead, markAllRead, deleteNotification } from './api';
 import { formatDateTime } from '../../lib/format';
-import { Spinner } from '../../components/ui';
+import { Spinner, PageLoader } from '../../components/ui';
 import Icon from '../../components/Icon';
 
 const TYPE_DOT = {
@@ -124,7 +124,7 @@ export default function NotificationBell() {
 
             <div className="flex-1 overflow-y-auto">
               {items === null ? (
-                <div className="flex justify-center p-10"><Spinner /></div>
+                <PageLoader />
               ) : items.length === 0 ? (
                 <div className="p-10 text-center text-sm text-slate-400">No notifications available</div>
               ) : (

@@ -127,7 +127,7 @@ function ImportModal({ ds, onClose, onDone }) {
             </p>
             <div className="max-h-[45vh] overflow-auto rounded-xl border border-slate-200 dark:border-slate-700">
               <table className="table-base text-xs">
-                <thead><tr><th>#</th>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Check</th></tr></thead>
+                <thead className="table-head"><tr><th>#</th>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th>Check</th></tr></thead>
                 <tbody>
                   {sheet.rows.slice(0, 300).map((r, i) => (
                     <tr key={i} className={r.errors.length ? 'bg-red-50/60 dark:bg-red-900/10' : ''}>

@@ -10,7 +10,7 @@ import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, formatDate } from '../../lib/format';
-import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert, PageLoader } from '../../components/ui';
 import Modal from '../../components/Modal';
 import Attachments from '../../components/Attachments';
 import AnalyticsModal, { AnalyticsButton } from '../../components/AnalyticsModal';
@@ -161,9 +161,9 @@ export default function ExpensesPage() {
         <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
           {projectId ? 'Project Expenses' : (monthLabel || 'Last 30 Entries')}
         </h3>
-        <div className="flex overflow-hidden rounded-lg border border-cream-300 text-sm dark:border-slate-700">
+        <div className="segmented">
           {[{ v: '', l: 'All' }, { v: 'PROJECT', l: 'Project Expenses' }, { v: 'COMPANY', l: 'Company Expenses' }].map((t) => (
-            <button key={t.v} className={`px-3 py-1.5 ${scopeFilter === t.v ? 'bg-brand-500 text-brand-900' : 'bg-white text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`} onClick={() => { setScopeFilter(t.v); setPage(1); }}>
+            <button key={t.v} className={`seg ${scopeFilter === t.v ? 'seg-on' : ''}`} onClick={() => { setScopeFilter(t.v); setPage(1); }}>
               {t.l}
             </button>
           ))}
@@ -174,13 +174,13 @@ export default function ExpensesPage() {
 
       <Card className="!p-0 overflow-hidden">
         {loading ? (
-          <div className="flex justify-center p-10"><Spinner /></div>
+          <PageLoader />
         ) : result.items.length === 0 ? (
           <div className="p-6"><EmptyState title="No expenses yet" /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-cream-100 text-left text-slate-500">
+              <thead className="table-head">
                 <tr>
                   <th className="px-4 py-3 font-medium">Category</th>
                   <th className="px-4 py-3 font-medium">Project</th>

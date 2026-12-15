@@ -5,7 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
 import { formatDate } from '../../lib/format';
-import { PageHeader, Spinner, EmptyState, Pagination, Alert, Tabs } from '../../components/ui';
+import { PageHeader, Spinner, EmptyState, Pagination, Alert, Tabs, PageLoader, SearchInput } from '../../components/ui';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import SearchSelect from '../../components/SearchSelect';
@@ -20,7 +20,7 @@ import PreviewModal, { sampleData } from './PreviewModal';
 import ShareModal from './ShareModal';
 
 // Thumbnail background + accent per category.
-const THUMB = [['#FFF4D6', '#CC6E02'], ['#E8EFFE', '#1D4ED8'], ['#E8F6EC', '#15803D'], ['#F3E8FD', '#7E22CE'], ['#FDEDE4', '#C2410C'], ['#ECE6DA', '#4A2700']];
+const THUMB = [['#FFF4D6', '#2F5BCB'], ['#E8EFFE', '#1D4ED8'], ['#E8F6EC', '#15803D'], ['#F3E8FD', '#7E22CE'], ['#FDEDE4', '#C2410C'], ['#ECE6DA', '#4A2700']];
 
 // Template gallery shown in the "New document" tab.
 function TemplateGallery({ catalog, canCreate, onUse, onPreview }) {
@@ -35,10 +35,7 @@ function TemplateGallery({ catalog, canCreate, onUse, onPreview }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[220px] flex-1">
-          <Icon name="search" className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input className="input pl-9" placeholder="Search templates — invoice, work order, DPR…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
+        <SearchInput className="min-w-[220px] flex-1" placeholder="Search templates — invoice, work order, DPR…" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       <div className="scroll-thin mb-4 flex gap-1.5 overflow-x-auto pb-1">
         {[{ key: '', label: 'All' }, ...catalog.categories].map((c) => (
@@ -301,15 +298,7 @@ export default function DocumentsPage() {
       ) : (
         <>
           <div className="mb-3 flex flex-wrap gap-2">
-            <div className="relative min-w-[220px] flex-1">
-              <Icon name="search" className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                className="input pl-9"
-                placeholder="Search by title or reference…"
-                value={filters.search}
-                onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value, page: 1 }))}
-              />
-            </div>
+            <SearchInput className="min-w-[220px] flex-1" placeholder="Search by title or reference…" value={filters.search} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value, page: 1 }))} />
             <Select className="input w-auto" value={filters.category} onChange={(e) => setFilters((f) => ({ ...f, category: e.target.value, page: 1 }))}>
               <option value="">All categories</option>
               {catalog.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
@@ -318,7 +307,7 @@ export default function DocumentsPage() {
 
           <div className="card overflow-hidden">
             {loading ? (
-              <div className="flex justify-center p-10"><Spinner /></div>
+              <PageLoader />
             ) : docs.items.length === 0 ? (
               <div className="p-6">
                 <EmptyState
@@ -330,7 +319,7 @@ export default function DocumentsPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="table-base">
-                  <thead>
+                  <thead className="table-head">
                     <tr>
                       <th>Document</th>
                       <th>For</th>

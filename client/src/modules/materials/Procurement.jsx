@@ -4,7 +4,7 @@ import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, formatDate, localDate } from '../../lib/format';
-import { Spinner, EmptyState, Progress } from '../../components/ui';
+import { Spinner, EmptyState, Progress, PageLoader } from '../../components/ui';
 import Modal from '../../components/Modal';
 import Select from '../../components/Select';
 import Icon from '../../components/Icon';
@@ -153,7 +153,7 @@ export function ReceiveModal({ po, lookups, onClose, onDone }) {
       <p className="label mt-4">Quantities received</p>
       {po ? (
         <table className="table-base">
-          <thead><tr><th>Material</th><th className="text-right">Ordered</th><th className="text-right">Already received</th><th className="w-32 text-right">Receiving now</th><th className="w-28 text-right">Rate</th></tr></thead>
+          <thead className="table-head"><tr><th>Material</th><th className="text-right">Ordered</th><th className="text-right">Already received</th><th className="w-32 text-right">Receiving now</th><th className="w-28 text-right">Rate</th></tr></thead>
           <tbody>
             {lines.map((l, i) => (
               <tr key={l.materialId}>
@@ -236,7 +236,7 @@ function PODrawer({ id, lookups, onClose, onChanged }) {
                 <Progress value={po.receivedPct} showLabel={false} />
               </div>
               <table className="table-base">
-                <thead><tr><th>Material</th><th className="text-right">Ordered</th><th className="text-right">Received</th><th className="text-right">Rate</th><th className="text-right">Amount</th></tr></thead>
+                <thead className="table-head"><tr><th>Material</th><th className="text-right">Ordered</th><th className="text-right">Received</th><th className="text-right">Rate</th><th className="text-right">Amount</th></tr></thead>
                 <tbody>
                   {po.items.map((i) => (
                     <tr key={i.materialId}>
@@ -303,13 +303,13 @@ export function PurchaseOrdersTab({ lookups, refreshKey, onChanged, openId, onNe
         ))}
         {can('materials.manage') && <button className="btn-secondary btn-sm ml-auto" onClick={onNew}><Icon name="add" className="h-3.5 w-3.5" /> New PO</button>}
       </div>
-      {!rows ? <div className="flex justify-center p-10"><Spinner /></div> : rows.length === 0 ? (
+      {!rows ? <PageLoader /> : rows.length === 0 ? (
         <EmptyState title="No purchase orders" hint="Raise a PO to a vendor; receive goods against it to update stock and vendor dues." />
       ) : (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="table-base">
-              <thead><tr><th>PO</th><th>Vendor</th><th>Deliver to</th><th>Expected</th><th className="text-right">Value</th><th>Received</th><th>Status</th></tr></thead>
+              <thead className="table-head"><tr><th>PO</th><th>Vendor</th><th>Deliver to</th><th>Expected</th><th className="text-right">Value</th><th>Received</th><th>Status</th></tr></thead>
               <tbody>
                 {rows.map((p) => (
                   <tr key={p.id} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60" onClick={() => setOpen(p.id)}>
@@ -336,13 +336,13 @@ export function ReceiptsTab({ refreshKey }) {
   const money = useMoney();
   const [rows, setRows] = useState(null);
   useEffect(() => { api.listReceipts().then(setRows).catch(() => setRows([])); }, [refreshKey]);
-  if (!rows) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (!rows) return <PageLoader />;
   if (!rows.length) return <EmptyState title="No goods received yet" />;
   return (
     <div className="card overflow-hidden">
       <div className="overflow-x-auto">
         <table className="table-base">
-          <thead><tr><th>GRN</th><th>Vendor</th><th>Received at</th><th>Materials</th><th className="text-right">Bill value</th></tr></thead>
+          <thead className="table-head"><tr><th>GRN</th><th>Vendor</th><th>Received at</th><th>Materials</th><th className="text-right">Bill value</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>

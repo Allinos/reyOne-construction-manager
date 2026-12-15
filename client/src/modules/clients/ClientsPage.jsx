@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
-import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert, PageLoader, SearchInput } from '../../components/ui';
 import Modal from '../../components/Modal';
 
 const blankForm = { contactPerson: '', phone: '', email: '', address: '', gstNumber: '' };
@@ -84,20 +84,20 @@ export default function ClientsPage() {
       <PageHeader title="Clients" subtitle="All clients across projects" actions={<ExcelMenu dataset="clients" onImported={load} />} />
 
       <Card className="mb-4">
-        <input className="input" placeholder="Search clients…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        <SearchInput className="min-w-[220px] flex-1" placeholder="Search clients…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
       </Card>
 
       {error && <Alert>{error}</Alert>}
 
       <Card className="!p-0 overflow-hidden">
         {loading ? (
-          <div className="flex justify-center p-10"><Spinner /></div>
+          <PageLoader />
         ) : result.items.length === 0 ? (
           <div className="p-6"><EmptyState title="No clients yet" hint="Clients appear here once projects are created." /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-cream-100 text-left text-slate-500">
+              <thead className="table-head">
                 <tr>
                   <th className="px-4 py-3 font-medium">Client</th>
                   <th className="px-4 py-3 font-medium">Phone</th>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal';
 import Icon from '../../components/Icon';
-import { Spinner } from '../../components/ui';
+import { Spinner, PageLoader } from '../../components/ui';
 import api, { unwrap, errorMessage } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -45,7 +45,7 @@ export default function ShareModal({ doc, onClose }) {
           <a className="btn-primary" href={waUrl(phone, text)} target="_blank" rel="noreferrer"><Icon name="whatsapp" className="h-4 w-4" /> Open WhatsApp</a>
         </>
       )}>
-      {error ? <p className="text-sm text-red-600">{error}</p> : !info ? <div className="flex justify-center p-8"><Spinner /></div> : (
+      {error ? <p className="text-sm text-red-600">{error}</p> : !info ? <PageLoader /> : (
         <div className="space-y-3">
           <div>
             <label className="label">Link (anyone with it can view and print)</label>

@@ -99,7 +99,7 @@ export function ObjectListEditor({ title, group, settingKey, initial, columns, d
   const [state, setState] = useState({ saving: false, error: '', saved: false });
 
   const setCell = (i, key, value) => setRows(rows.map((r, idx) => (idx === i ? { ...r, [key]: value } : r)));
-  const addRow = () => setRows([...rows, Object.fromEntries(columns.map((c) => [c.key, c.type === 'color' ? '#cc6e02' : '']))]);
+  const addRow = () => setRows([...rows, Object.fromEntries(columns.map((c) => [c.key, c.type === 'color' ? '#2f5bcb' : '']))]);
   const removeRow = (i) => setRows(rows.filter((_, idx) => idx !== i));
 
   const save = async () => {
@@ -133,7 +133,7 @@ export function ObjectListEditor({ title, group, settingKey, initial, columns, d
                   type="color"
                   className="h-10 w-14 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-600"
                   title={c.label}
-                  value={row[c.key] || '#cc6e02'}
+                  value={row[c.key] || '#2f5bcb'}
                   onChange={(e) => setCell(i, c.key, e.target.value)}
                 />
               ) : (

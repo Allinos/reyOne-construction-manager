@@ -15,11 +15,11 @@
   input[type='checkbox'],
   input[type='radio'],
   input[type='range'] {
-    accent-color: #cc6e02;
+    accent-color: #2f5bcb;
   }
   .dark body {
-    background-color: #14100b;
-    color: #f5eee3;
+    background-color: #0f1622;
+    color: #e6ebf2;
   }
   h1, h2, h3 {
     letter-spacing: -0.015em;
@@ -29,18 +29,18 @@
 @layer components {
   /* Buttons — one size scale, three intents + semantic danger/success. */
   .btn {
-    @apply inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-3.5 text-[13px] font-semibold
+    @apply inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-semibold
       transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-sm {
     @apply h-[30px] rounded-lg px-2.5 text-xs;
   }
   .btn-primary {
-    @apply btn bg-brand-500 text-brand-900 hover:bg-brand-400;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 8px rgba(242, 169, 0, 0.3);
+    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
   }
   .btn-dark {
-    @apply btn bg-brand-900 text-brand-200 hover:bg-brand-800;
+    @apply btn bg-slate-800 text-white hover:bg-slate-700;
   }
   .btn-secondary {
     @apply btn border border-slate-200 bg-white text-slate-800 hover:bg-slate-50
@@ -59,8 +59,8 @@
     @apply rounded-xl border border-slate-200 bg-white shadow-card dark:border-slate-700 dark:bg-slate-800;
   }
   .input {
-    @apply w-full rounded-[10px] border border-slate-300/70 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400
-      focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400
+      focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100
       disabled:bg-slate-50 disabled:text-slate-500
       dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-brand-900;
   }
@@ -86,17 +86,31 @@
     @apply flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100;
   }
   .chip {
-    @apply inline-flex h-[30px] items-center gap-1.5 whitespace-nowrap rounded-[9px] border border-slate-200 bg-white px-3 text-[12.5px] font-medium text-slate-600
+    @apply inline-flex h-[30px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-[12.5px] font-medium text-slate-600
       hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300;
   }
   .chip-on {
-    @apply border-slate-800 bg-slate-800 text-white hover:bg-slate-800 dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900;
+    @apply border-brand-600 bg-brand-600 text-white hover:bg-brand-600 dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900;
+  }
+  /* Two-to-four way switch (Project-wise / Client-wise, New / Existing). */
+  .segmented {
+    @apply inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[13px] dark:border-slate-700 dark:bg-slate-900;
+  }
+  .seg {
+    @apply flex-1 whitespace-nowrap rounded-md px-3 py-1 font-medium text-slate-500 transition-colors hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100;
+  }
+  .seg-on {
+    @apply bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white;
   }
   .table-base {
     @apply w-full text-sm;
   }
-  .table-base thead {
-    @apply bg-slate-50 text-left text-[11.5px] uppercase tracking-wider text-slate-400 dark:bg-slate-900/40;
+  .table-base thead,
+  .table-head {
+    @apply bg-slate-50 text-left text-xs text-slate-500 dark:bg-slate-900/60 dark:text-slate-400;
+  }
+  .table-head th {
+    @apply font-semibold;
   }
   .table-base th {
     @apply border-b border-slate-200 px-[18px] py-2.5 font-semibold dark:border-slate-700;
@@ -113,45 +127,45 @@
    so surfaces adapt without editing every component. Two-class selectors beat
    the single-class Tailwind utilities without !important. */
 .dark .bg-white {
-  background-color: #1d1812;
+  background-color: #182231;
 }
 .dark .bg-cream,
 .dark .bg-cream-100 {
-  background-color: #1d1812;
+  background-color: #182231;
 }
 .dark .bg-cream-200,
 .dark .bg-cream-300 {
-  background-color: #3a3026;
+  background-color: #2b3747;
 }
 .dark .hover\:bg-cream-100:hover,
 .dark .hover\:bg-cream-200:hover,
 .dark .hover\:bg-cream-300:hover {
-  background-color: #3a3026;
+  background-color: #2b3747;
 }
 .dark .bg-brand-50 {
-  background-color: rgba(242, 169, 0, 0.14);
+  background-color: rgba(68, 115, 227, 0.16);
 }
 .dark .text-slate-800 {
-  color: #f5eee3;
+  color: #e6ebf2;
 }
 .dark .text-slate-700 {
-  color: #d9cfbd;
+  color: #c4cdd8;
 }
 .dark .text-slate-600 {
-  color: #d9cfbd;
+  color: #c4cdd8;
 }
 .dark .text-slate-500 {
-  color: #9a8b78;
+  color: #8e9aab;
 }
 .dark .text-slate-400 {
-  color: #7d6e5c;
+  color: #738095;
 }
 .dark .border-cream-200,
 .dark .border-cream-300 {
-  border-color: #3a3026;
+  border-color: #2b3747;
 }
 .dark .divide-cream-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #3a3026;
+  border-color: #2b3747;
 }
 
 /* Basic typography for admin-configured Help HTML content. */
@@ -164,15 +178,15 @@
 .help-content p { margin: 0 0 0.75rem; }
 .help-content ul { list-style: disc; padding-left: 1.25rem; margin: 0 0 0.75rem; }
 .help-content ol { list-style: decimal; padding-left: 1.25rem; margin: 0 0 0.75rem; }
-.help-content a { color: #cc6e02; text-decoration: underline; }
+.help-content a { color: #2f5bcb; text-decoration: underline; }
 .help-content img { max-width: 100%; height: auto; }
 .help-content table { width: 100%; border-collapse: collapse; margin: 0 0 0.75rem; }
-.help-content th, .help-content td { border: 1px solid #f5eee3; padding: 0.4rem 0.6rem; text-align: left; }
+.help-content th, .help-content td { border: 1px solid #e6ebf2; padding: 0.4rem 0.6rem; text-align: left; }
 
 /* Thin, subtle, neutral scrollbar for independent scroll areas. */
 .scroll-thin {
   scrollbar-width: thin; /* Firefox */
-  scrollbar-color: #d9cfbd transparent;
+  scrollbar-color: #cdd5df transparent;
 }
 .scroll-thin::-webkit-scrollbar {
   width: 6px;
@@ -182,20 +196,25 @@
   background: transparent;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-  background-color: #d9cfbd;
+  background-color: #c4cdd8;
   border-radius: 9999px;
 }
 .scroll-thin::-webkit-scrollbar-thumb:hover {
-  background-color: #9a8b78;
+  background-color: #8e9aab;
 }
 
-.dark .bg-slate-50 { background-color: #231d16; }
-.dark .bg-slate-100 { background-color: #2e261d; }
-.dark .border-slate-100, .dark .border-slate-200, .dark .border-slate-200\/80 { border-color: #3a3026; }
-.dark .hover\:bg-slate-50:hover, .dark .hover\:bg-slate-100:hover { background-color: #3a3026; }
-.dark .bg-brand-100 { background-color: rgba(242, 169, 0, 0.22); }
-.dark .text-brand-700, .dark .text-brand-800, .dark .text-brand-600 { color: #F5CF5E; }
+.dark .bg-slate-50 { background-color: #1b2636; }
+.dark .bg-slate-100 { background-color: #223044; }
+.dark .border-slate-100, .dark .border-slate-200, .dark .border-slate-200\/80 { border-color: #2b3747; }
+.dark .hover\:bg-slate-50:hover, .dark .hover\:bg-slate-100:hover { background-color: #2b3747; }
+.dark .bg-brand-100 { background-color: rgba(68, 115, 227, 0.24); }
+.dark .text-brand-700, .dark .text-brand-800, .dark .text-brand-600 { color: #98B6F5; }
 .dark .bg-emerald-50, .dark .bg-green-50 { background-color: rgba(16, 185, 129, 0.12); }
 .dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.12); }
 .dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.12); }
 .dark .bg-blue-50, .dark .bg-sky-50 { background-color: rgba(59, 130, 246, 0.12); }
+
+/* Page change: a very short fade so content arriving never pops in. */
+@keyframes page-enter { from { opacity: 0.4; } to { opacity: 1; } }
+.page-enter { animation: page-enter 140ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }

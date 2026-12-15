@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Modal from '../../components/Modal';
 import Icon from '../../components/Icon';
 import Select from '../../components/Select';
-import { Spinner } from '../../components/ui';
+import { Spinner, PageLoader, SearchInput } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
@@ -112,12 +112,12 @@ export function LibraryManager({ onClose, onSaved }) {
         </div>
       }
     >
-      {!types ? <div className="flex justify-center p-10"><Spinner /></div> : (
+      {!types ? <PageLoader /> : (
         <div className="grid min-h-[26rem] gap-4 md:grid-cols-[16rem_1fr]">
           {/* Types */}
           <div className="flex min-h-0 flex-col rounded-lg border border-slate-200 dark:border-slate-700">
             <div className="flex gap-1.5 border-b border-slate-100 p-2 dark:border-slate-700">
-              <input className="input py-1.5 text-sm" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
+              <SearchInput className="py-1.5 text-sm" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
               <button className="btn-secondary btn-sm shrink-0" onClick={addType} title="New inspection type"><Icon name="add" className="h-3.5 w-3.5" /></button>
             </div>
             <ul className="scroll-thin max-h-[28rem] flex-1 overflow-y-auto p-1">
@@ -218,7 +218,7 @@ export function RequirementPicker({ library, value, onChange }) {
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_18rem]">
       <div className="min-w-0">
-        <input className="input mb-2" placeholder="Search inspection types or requirements…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <SearchInput className="mb-2" placeholder="Search inspection types or requirements…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="scroll-thin max-h-[22rem] space-y-1.5 overflow-y-auto pr-1">
           {types.map((t) => {
             const picked = t.items.filter((it) => chosen.has(`${t.name}::${it.text}`)).length;

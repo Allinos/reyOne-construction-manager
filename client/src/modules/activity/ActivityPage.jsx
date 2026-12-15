@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { listActivity } from './api';
 import { errorMessage } from '../../lib/api';
-import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert, PageLoader } from '../../components/ui';
 
 function formatWhen(value) {
   const d = new Date(value);
@@ -49,13 +49,13 @@ export default function ActivityPage() {
 
       <Card className="!p-0 overflow-hidden">
         {loading ? (
-          <div className="flex justify-center p-10"><Spinner /></div>
+          <PageLoader />
         ) : result.items.length === 0 ? (
           <div className="p-6"><EmptyState title="No activity found" /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-cream-100 text-left text-slate-500">
+              <thead className="table-head">
                 <tr>
                   <th className="px-4 py-3 font-medium">When</th>
                   <th className="px-4 py-3 font-medium">User</th>

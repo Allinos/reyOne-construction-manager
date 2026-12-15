@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../lib/api';
 import { toAmount, amountPreview } from '../../lib/format';
-import { PageHeader, Card, Spinner, Alert } from '../../components/ui';
+import { PageHeader, Card, Spinner, Alert, PageLoader } from '../../components/ui';
 import Icon from '../../components/Icon';
 import SearchSelect from '../../components/SearchSelect';
 import Select from '../../components/Select';
@@ -216,7 +216,7 @@ export default function ProjectFormPage() {
     }
   };
 
-  if (loading) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (loading) return <PageLoader />;
 
   return (
     <div>
@@ -236,17 +236,17 @@ export default function ProjectFormPage() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold text-slate-700">Client Details</h2>
             {!isEdit && (
-              <div className="flex overflow-hidden rounded-lg border border-cream-300 text-sm">
+              <div className="segmented">
                 <button
                   type="button"
-                  className={`px-3 py-1.5 ${clientMode === 'new' ? 'bg-brand-500 text-brand-900' : 'bg-white text-slate-600'}`}
+                  className={`seg ${clientMode === 'new' ? 'seg-on' : ''}`}
                   onClick={() => switchClientMode('new')}
                 >
                   New Client
                 </button>
                 <button
                   type="button"
-                  className={`px-3 py-1.5 ${clientMode === 'existing' ? 'bg-brand-500 text-brand-900' : 'bg-white text-slate-600'}`}
+                  className={`seg ${clientMode === 'existing' ? 'seg-on' : ''}`}
                   onClick={() => switchClientMode('existing')}
                 >
                   Existing Client

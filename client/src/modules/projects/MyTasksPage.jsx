@@ -6,7 +6,7 @@ import { listDirectory } from '../../lib/files';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../lib/format';
-import { PageHeader, Card, Spinner, EmptyState, Alert, Tabs } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Alert, Tabs, PageLoader } from '../../components/ui';
 import Select from '../../components/Select';
 import Icon from '../../components/Icon';
 
@@ -79,7 +79,7 @@ export default function MyTasksPage() {
       />
       {error && <Alert>{error}</Alert>}
       {!data && !error ? (
-        <div className="flex justify-center p-10"><Spinner /></div>
+        <PageLoader />
       ) : data && (
         <div className="grid gap-4 lg:grid-cols-3">
           <Card className="!p-0 overflow-hidden lg:col-span-2">

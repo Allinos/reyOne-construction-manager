@@ -11,7 +11,7 @@ import ModuleGuard from './ModuleGuard';
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ThemeProvider>
         <ToastProvider>
           <ConfirmProvider>

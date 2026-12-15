@@ -88,7 +88,7 @@ export default function FieldConfigModal({ open, onClose, onChanged }) {
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-left text-slate-400">
+              <thead className="table-head">
                 <tr>
                   <th className="py-2 font-medium">Field</th>
                   <th className="py-2 font-medium">Type</th>

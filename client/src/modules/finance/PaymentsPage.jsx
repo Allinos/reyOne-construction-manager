@@ -8,7 +8,7 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { saveWithOverpayCheck } from './overpay';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, formatDate, toAmount } from '../../lib/format';
-import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert, PageLoader } from '../../components/ui';
 import Modal from '../../components/Modal';
 import SearchSelect from '../../components/SearchSelect';
 import { getReceipt } from './accountsApi';
@@ -155,13 +155,13 @@ export default function PaymentsPage({ search = '' }) {
 
       <Card className="!p-0 overflow-hidden">
         {loading ? (
-          <div className="flex justify-center p-10"><Spinner /></div>
+          <PageLoader />
         ) : result.items.length === 0 ? (
           <div className="p-6"><EmptyState title="No payments yet" /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-cream-100 text-left text-slate-500">
+              <thead className="table-head">
                 <tr>
                   <th className="px-4 py-3 font-medium">Project</th>
                   <th className="px-4 py-3 font-medium">Amount</th>

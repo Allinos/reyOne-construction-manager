@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import GoogleDriveCard from './GoogleDriveCard';
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
-import { PageHeader, Spinner, Alert } from '../../components/ui';
+import { PageHeader, Spinner, Alert, PageLoader } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { useAuth } from '../../context/AuthContext';
 import { errorMessage } from '../../lib/api';
@@ -10,6 +10,7 @@ import CompanyPage from './CompanyPage';
 import { HelpSettings, BackupCard } from './SystemPage';
 import MobileAppPage from './MobileAppPage';
 import { AttendanceSettings, SecuritySettings } from './PolicyPages';
+import HolidaysCard from './HolidaysCard';
 import RolesPage from '../roles/RolesPage';
 import ActivityPage from '../activity/ActivityPage';
 import ModuleManagerPage from '../modulemanager/ModuleManagerPage';
@@ -33,7 +34,7 @@ function InspectionListCard({ initial }) {
 }
 
 const colorList = (list) =>
-  (list || []).map((c) => (typeof c === 'string' ? { name: c, color: '#cc6e02' } : { name: c.name || '', color: c.color || '#cc6e02' }));
+  (list || []).map((c) => (typeof c === 'string' ? { name: c, color: '#2f5bcb' } : { name: c.name || '', color: c.color || '#2f5bcb' }));
 
 // Grouped settings navigation. `perm` gates visibility; `module` hides a page
 // when its module is switched off.
@@ -94,7 +95,7 @@ function WithSettings({ render }) {
   const [error, setError] = useState('');
   useEffect(() => { getAllSettings().then(setSettings).catch((e) => setError(errorMessage(e))); }, []);
   if (error) return <Alert>{error}</Alert>;
-  if (!settings) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (!settings) return <PageLoader />;
   return render(settings);
 }
 
@@ -213,7 +214,7 @@ export default function SettingsModule() {
             <Route path="roles" element={<RolesPage />} />
             <Route path="activity" element={<ActivityPage />} />
             <Route path="security" element={<Section title="Security & sessions" description="Password rules and signed-in sessions."><WithSettings render={(st) => <SecuritySettings settings={st.security || {}} />} /></Section>} />
-            <Route path="attendance" element={<Section title="Attendance" description="Working hours, weekly off and self check-in."><WithSettings render={(st) => <AttendanceSettings settings={st.attendance || {}} />} /></Section>} />
+            <Route path="attendance" element={<Section title="Attendance" description="Working hours, weekly off, holidays and self check-in."><WithSettings render={(st) => <div className="space-y-4"><AttendanceSettings settings={st.attendance || {}} /><HolidaysCard initial={(st.attendance || {}).holidays} /></div>} /></Section>} />
             <Route path="help" element={<Section title="Help centre" description="Content shown when people click the Help icon."><HelpSettings /></Section>} />
             <Route path="backup" element={<Section title="Backup" description="Download a copy of all company data, or back it up to your Google Drive automatically."><BackupCard /><GoogleDriveCard /></Section>} />
             {Object.entries(pages).map(([k, render]) => (

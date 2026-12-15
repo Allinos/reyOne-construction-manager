@@ -6,6 +6,7 @@
  * finance while an Accountant sees collections, payroll and expenses.
  */
 const prisma = require('../../config/prisma');
+const holidays = require('../../core/services/holidays');
 const { hasPerm, accessibleProjectIds } = require('../../core/services/access');
 const { projectCollections, totals } = require('../../core/services/collections');
 const { keyOf } = require('../../core/services/people');
@@ -176,7 +177,9 @@ async function insights(actor) {
       for (const r of records) c[r.status] = r._count._all;
       const marked = c.present + c.half_day + c.absent + c.leave;
       out.attendance = { ...c, people: users + wf, unmarked: Math.max(0, users + wf - marked) };
-      if (can('attendance.mark') && marked === 0 && new Date().getHours() >= 11) out.attention.push({ kind: 'attendance', count: 1, label: "Today's attendance hasn't been marked", to: '/attendance', tone: 'amber' });
+      const closed = holidays.closedOn(await holidays.calendar(), `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`);
+      if (closed) out.attendance.closed = closed;
+      if (!closed && can('attendance.mark') && marked === 0 && new Date().getHours() >= 11) out.attention.push({ kind: 'attendance', count: 1, label: "Today's attendance hasn't been marked", to: '/attendance', tone: 'amber' });
     })());
   }
 

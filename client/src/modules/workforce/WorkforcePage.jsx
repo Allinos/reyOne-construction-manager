@@ -8,7 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, formatDate, localDate, localMonth } from '../../lib/format';
-import { PageHeader, Spinner, EmptyState, Pagination, Alert, Tabs, Stat } from '../../components/ui';
+import { PageHeader, Spinner, EmptyState, Pagination, Alert, Tabs, Stat, PageLoader, SearchInput } from '../../components/ui';
 import Modal from '../../components/Modal';
 import Select from '../../components/Select';
 import Icon from '../../components/Icon';
@@ -184,7 +184,7 @@ function WorkerDrawer({ member, onClose, onEdit, onChanged, projects }) {
           </div>
           <button className="btn-ghost px-2" onClick={onClose} aria-label="Close"><Icon name="close" className="h-4 w-4" /></button>
         </div>
-        {!data ? <div className="flex justify-center p-10"><Spinner /></div> : (
+        {!data ? <PageLoader /> : (
           <div className="flex-1 space-y-5 overflow-y-auto p-5">
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div><p className="text-[11px] uppercase tracking-wide text-slate-400">Site</p><p className="font-medium">{data.member?.siteName || '—'}</p></div>
@@ -223,7 +223,7 @@ function WorkerDrawer({ member, onClose, onEdit, onChanged, projects }) {
                     {w.totals.advanceOutstanding > 0 && <p className="mt-2 text-xs text-amber-700">Advance outstanding: {money(w.totals.advanceOutstanding)}</p>}
                     {w.months?.length > 0 && (
                       <table className="mt-3 w-full text-xs">
-                        <thead className="text-left text-slate-400"><tr><th className="py-1">Month</th><th className="text-right">Days</th><th className="text-right">Earned</th><th className="text-right">Settled</th><th className="text-right">Pending</th></tr></thead>
+                        <thead className="table-head"><tr><th className="py-1">Month</th><th className="text-right">Days</th><th className="text-right">Earned</th><th className="text-right">Settled</th><th className="text-right">Pending</th></tr></thead>
                         <tbody>{w.months.map((m) => <tr key={m.month} className="border-t border-slate-100 dark:border-slate-700"><td className="py-1">{m.month}</td><td className="text-right">{m.days}</td><td className="text-right">{money(m.earned)}</td><td className="text-right">{money(m.settled)}</td><td className={`text-right ${m.pending > 0 ? 'font-medium text-red-600' : ''}`}>{money(m.pending)}</td></tr>)}</tbody>
                       </table>
                     )}
@@ -319,9 +319,9 @@ export default function WorkforcePage() {
   const confirm = useConfirm();
   const currency = bootstrap?.company?.currency || 'INR';
   const categories = (bootstrap?.settings?.workforce?.categories || []).map((c) =>
-    typeof c === 'string' ? { name: c, color: '#cc6e02' } : { name: c.name || '', color: c.color || '#cc6e02' },
+    typeof c === 'string' ? { name: c, color: '#2f5bcb' } : { name: c.name || '', color: c.color || '#2f5bcb' },
   );
-  const colorFor = (name) => categories.find((c) => c.name === name)?.color || '#7D6E5C';
+  const colorFor = (name) => categories.find((c) => c.name === name)?.color || '#5F6B7D';
 
   const [type, setType] = useState('');
   const [filters, setFilters] = useState({ search: '', category: '', status: 'ACTIVE', siteProjectId: '', trackAttendance: '', sort: 'name:asc', page: 1 });
@@ -404,13 +404,13 @@ export default function WorkforcePage() {
         actions={<><ExcelMenu dataset="workforce" onImported={load} />{can('workforce.create') && <button className="btn-primary" onClick={openNew}><Icon name="add" className="h-4 w-4" /> Add {type === 'CONTRACTOR' ? 'contractor' : 'worker'}</button>}</>}
       />
 
-      {stats && (
+      {(
         <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
-          <Stat label="Labour (active)" value={stats.labour} />
-          <Stat label="Contractors" value={stats.contractors} />
-          <Stat label="Present today" value={stats.presentToday} tone="info" />
-          {stats.pendingDues !== null && <Stat label="Wages pending" value={formatMoney(stats.pendingDues, currency)} tone={stats.pendingDues > 0 ? 'danger' : 'neutral'} />}
-          {stats.paidThisMonth !== null && <Stat label="Paid this month" value={formatMoney(stats.paidThisMonth, currency)} tone="success" />}
+          <Stat label="Labour (active)" value={stats?.labour} />
+          <Stat label="Contractors" value={stats?.contractors} />
+          <Stat label="Present today" value={stats?.presentToday} tone="info" />
+          {stats?.pendingDues != null && <Stat label="Wages pending" value={formatMoney(stats.pendingDues, currency)} tone={stats.pendingDues > 0 ? 'danger' : 'neutral'} />}
+          {stats?.paidThisMonth != null && <Stat label="Paid this month" value={formatMoney(stats.paidThisMonth, currency)} tone="success" />}
         </div>
       )}
 
@@ -418,10 +418,7 @@ export default function WorkforcePage() {
       {type === 'COSTS' ? <ProjectCosts /> : <>
 
       <div className="mb-3 flex flex-wrap gap-2">
-        <div className="relative min-w-[200px] flex-1">
-          <Icon name="search" className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input className="input pl-9" placeholder="Search name, phone or firm…" value={filters.search} onChange={(e) => update({ search: e.target.value })} />
-        </div>
+        <SearchInput className="min-w-[200px] flex-1" placeholder="Search name, phone or firm…" value={filters.search} onChange={(e) => update({ search: e.target.value })} />
         <Select className="input w-auto" value={filters.category} onChange={(e) => update({ category: e.target.value })}>
           <option value="">All categories</option>
           {categories.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
@@ -449,13 +446,13 @@ export default function WorkforcePage() {
 
       <div className="card overflow-hidden">
         {loading ? (
-          <div className="flex justify-center p-10"><Spinner /></div>
+          <PageLoader />
         ) : result.items.length === 0 ? (
           <div className="p-6"><EmptyState title="No one here yet" hint={can('workforce.create') ? 'Add labour and contractors to mark their attendance and track payments.' : undefined} /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="table-base">
-              <thead>
+              <thead className="table-head">
                 <tr>
                   <th>Name</th>
                   <th>Category</th>
@@ -592,10 +589,10 @@ function ProjectCosts() {
         {month && <button className="btn-secondary btn-sm" onClick={() => setMonth('')}>All time</button>}
         <p className="ml-auto text-xs text-slate-400">Man-days from attendance × daily wage, plus contract values and money paid to workforce per project.</p>
       </div>
-      {!rows ? <div className="flex justify-center p-10"><Spinner /></div> : rows.length === 0 ? <EmptyState title="No labour cost recorded yet" hint="Mark labour attendance against a site, or record payments to workforce for a project." /> : (
+      {!rows ? <PageLoader /> : rows.length === 0 ? <EmptyState title="No labour cost recorded yet" hint="Mark labour attendance against a site, or record payments to workforce for a project." /> : (
         <div className="card overflow-hidden">
           <table className="table-base">
-            <thead><tr><th>Project</th><th className="text-right">Workers</th><th className="text-right">Man-days</th><th className="text-right">Wage cost (est.)</th><th className="text-right">Contracted</th><th className="text-right">Paid to workforce</th></tr></thead>
+            <thead className="table-head"><tr><th>Project</th><th className="text-right">Workers</th><th className="text-right">Man-days</th><th className="text-right">Wage cost (est.)</th><th className="text-right">Contracted</th><th className="text-right">Paid to workforce</th></tr></thead>
             <tbody>{rows.map((r) => <tr key={r.projectId}><td className="font-medium">{r.projectName}</td><td className="text-right">{r.workers}</td><td className="text-right tabular-nums">{r.manDays}</td><td className="text-right tabular-nums">{money(r.wageCost)}</td><td className="text-right tabular-nums">{r.contracted ? money(r.contracted) : '—'}</td><td className="text-right font-semibold tabular-nums">{money(r.paid)}</td></tr>)}</tbody>
             <tfoot><tr className="font-semibold"><td>Total</td><td /><td className="text-right">{rows.reduce((s, r) => s + r.manDays, 0)}</td><td className="text-right">{money(rows.reduce((s, r) => s + r.wageCost, 0))}</td><td className="text-right">{money(rows.reduce((s, r) => s + r.contracted, 0))}</td><td className="text-right">{money(rows.reduce((s, r) => s + r.paid, 0))}</td></tr></tfoot>
           </table>

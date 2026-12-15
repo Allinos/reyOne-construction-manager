@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
-import { PageHeader, Card, Spinner, Alert } from '../../components/ui';
+import { PageHeader, Card, Spinner, Alert, PageLoader } from '../../components/ui';
 import Modal from '../../components/Modal';
 
 export default function RolesPage() {
@@ -100,7 +100,7 @@ export default function RolesPage() {
     }
   };
 
-  if (loading) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (loading) return <PageLoader />;
 
   return (
     <div>

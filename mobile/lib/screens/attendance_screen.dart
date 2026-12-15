@@ -29,6 +29,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   bool _saving = false;
   String _search = '';
   String? _error;
+  Map<String, dynamic>? _closed; // holiday / weekly off for the chosen day
 
   bool get _canMark => Session.I.can('attendance.mark');
 
@@ -51,6 +52,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       }) as Map<String, dynamic>;
       setState(() {
         _rows = (d['rows'] as List).cast<Map<String, dynamic>>();
+        _closed = d['closed'] as Map<String, dynamic>?;
         _edits.clear();
       });
     } on ApiException catch (e) {
@@ -178,6 +180,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               ),
           ]),
         ),
+        if (_closed != null)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: Colors.blue.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              const Icon(Icons.event_busy, color: Colors.blue),
+              const SizedBox(width: 10),
+              Expanded(child: Text('Business closed · ${_closed!['name']}\nNobody is counted absent. Mark only people who worked.', style: const TextStyle(fontSize: 13))),
+            ]),
+          ),
         Padding(
           padding: const EdgeInsets.all(12),
           child: Wrap(spacing: 6, runSpacing: 6, children: [

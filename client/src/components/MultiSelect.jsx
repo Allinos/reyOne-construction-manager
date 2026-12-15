@@ -119,7 +119,7 @@ export default function MultiSelect({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => toggle(o)}
                   >
-                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${on ? 'border-brand-600 bg-brand-500 text-brand-900' : 'border-slate-300 dark:border-slate-500'}`}>
+                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 dark:border-slate-500'}`}>
                       {on && <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0l-3.5-3.5a1 1 0 1 1 1.4-1.4l2.8 2.8 6.8-6.8a1 1 0 0 1 1.4 0z" clipRule="evenodd" /></svg>}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200">{o.label}</span>

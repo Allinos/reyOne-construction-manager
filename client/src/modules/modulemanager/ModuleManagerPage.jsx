@@ -3,7 +3,7 @@ import { listModules, toggleModule } from './api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage } from '../../lib/api';
-import { Spinner, Alert } from '../../components/ui';
+import { Spinner, Alert, PageLoader } from '../../components/ui';
 import { Switch } from '../settings/editors';
 
 // Which group each toggleable module is listed under.
@@ -42,7 +42,7 @@ export default function ModuleManagerPage({ embedded = false }) {
   };
 
   if (error && !modules) return <Alert>{error}</Alert>;
-  if (!modules) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (!modules) return <PageLoader />;
 
   const byKey = Object.fromEntries(modules.map((m) => [m.key, m]));
   const listed = new Set(GROUPS.flatMap((g) => g.keys));

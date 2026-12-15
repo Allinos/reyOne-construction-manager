@@ -4,7 +4,7 @@ import api, { unwrap, errorMessage } from '../../lib/api';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAuth } from '../../context/AuthContext';
-import { Card, Spinner } from '../../components/ui';
+import { Card, Spinner, PageLoader } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { formatDateTime } from '../../lib/format';
 import { Switch } from './editors';
@@ -39,7 +39,7 @@ export default function GoogleDriveCard() {
   }, []);
 
   if (st === false) return null;
-  if (!st) return <Card className="mt-4"><div className="flex justify-center p-6"><Spinner /></div></Card>;
+  if (!st) return <Card className="mt-4"><PageLoader /></Card>;
 
   const put = async (patch, msg) => {
     try { setSt(await unwrap(api.put('/settings/drive/config', patch))); if (msg) toast.success(msg); } catch (e) { toast.error(errorMessage(e)); }

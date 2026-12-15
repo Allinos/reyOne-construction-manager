@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { formatMoney, formatDate, localDate, localMonth, toAmount } from '../../lib/format';
-import { PageHeader, Card, Spinner, EmptyState, Alert, Stat } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Alert, Stat, PageLoader } from '../../components/ui';
 import Modal from '../../components/Modal';
 import Select from '../../components/Select';
 import Attachments from '../../components/Attachments';
@@ -137,7 +137,7 @@ export default function SiteExpensesPage() {
 
       <Card className="!p-0 overflow-hidden">
         {!data && !error ? (
-          <div className="flex justify-center p-10"><Spinner /></div>
+          <PageLoader />
         ) : items.length === 0 ? (
           <div className="p-6"><EmptyState title="No site expenses this month" hint={canEnter ? 'Tea, auto fare, small hardware — add them here the same day, with a photo of the bill.' : undefined} /></div>
         ) : (
@@ -170,7 +170,7 @@ export default function SiteExpensesPage() {
           </ul>
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
-              <thead className="bg-cream-100 text-left text-slate-500 dark:bg-slate-800">
+              <thead className="table-head">
                 <tr>
                   <th className="px-4 py-3 font-medium">Date</th>
                   <th className="px-4 py-3 font-medium">Project</th>

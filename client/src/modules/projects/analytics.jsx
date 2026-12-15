@@ -3,18 +3,9 @@ import { projectAnalytics } from './api';
 import { useAuth } from '../../context/AuthContext';
 import { errorMessage } from '../../lib/api';
 import { formatMoney, formatDate } from '../../lib/format';
-import { Spinner, Alert, Card } from '../../components/ui';
+import { Spinner, Alert, Card, PageLoader, Stat } from '../../components/ui';
 import { HBars } from '../../components/charts';
 import { statusColor } from '../../lib/status';
-
-function Stat({ label, value, tone = 'text-slate-800' }) {
-  return (
-    <div className="rounded-lg border border-cream-300 bg-cream-100 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={`text-lg font-semibold ${tone}`}>{value}</p>
-    </div>
-  );
-}
 
 export function ProjectAnalytics({ open }) {
   const { bootstrap } = useAuth();
@@ -32,16 +23,16 @@ export function ProjectAnalytics({ open }) {
   }, [open]);
 
   if (error) return <Alert>{error}</Alert>;
-  if (!data) return <div className="flex justify-center p-6"><Spinner /></div>;
+  if (!data) return <PageLoader />;
 
   return (
     <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Total Projects" value={data.totalProjects} />
-        <Stat label="Total Project Value" value={formatMoney(data.totalValue, currency)} tone="text-brand-600" />
-        <Stat label="Average Progress" value={`${data.avgProgress ?? 0}%`} tone="text-brand-600" />
+        <Stat label="Total Project Value" value={formatMoney(data.totalValue, currency)} tone="brand" />
+        <Stat label="Average Progress" value={`${data.avgProgress ?? 0}%`} tone="brand" />
         <Stat label="In Progress" value={data.inProgress ?? 0} />
-        <Stat label="Completed" value={data.completed ?? 0} tone="text-green-600" />
+        <Stat label="Completed" value={data.completed ?? 0} tone="success" />
         <Stat label="Overdue" value={data.overdue ?? 0} tone={data.overdue ? 'text-red-600' : 'text-slate-800'} />
       </div>
 
@@ -53,7 +44,7 @@ export function ProjectAnalytics({ open }) {
 
       <Card className="mt-3">
         <h3 className="mb-3 font-semibold text-slate-700 dark:text-slate-200">Completion Distribution</h3>
-        <HBars items={data.progressBuckets || []} color="#CC6E02" />
+        <HBars items={data.progressBuckets || []} color="#2F5BCB" />
       </Card>
 
       {data.upcoming?.length > 0 && (

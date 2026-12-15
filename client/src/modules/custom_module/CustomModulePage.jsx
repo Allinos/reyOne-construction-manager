@@ -5,7 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { errorMessage } from '../../lib/api';
 import { formatDate } from '../../lib/format';
-import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert } from '../../components/ui';
+import { PageHeader, Card, Spinner, EmptyState, Pagination, Alert, PageLoader } from '../../components/ui';
 import Modal from '../../components/Modal';
 import Select from '../../components/Select';
 
@@ -155,7 +155,7 @@ export default function CustomModulePage() {
   };
 
   if (error && !config) return <Alert>{error}</Alert>;
-  if (!config) return <div className="flex justify-center p-10"><Spinner /></div>;
+  if (!config) return <PageLoader />;
 
   return (
     <div>
@@ -197,13 +197,13 @@ export default function CustomModulePage() {
       {fields.length > 0 && (
         <Card className="!p-0 overflow-hidden">
           {loading ? (
-            <div className="flex justify-center p-10"><Spinner /></div>
+            <PageLoader />
           ) : result.items.length === 0 ? (
             <div className="p-6"><EmptyState title="No data yet" hint="Click + Add to create your first entry." /></div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900/40">
+                <thead className="table-head">
                   <tr>
                     {listColumns.map((f) => <th key={f.id} className="px-4 py-3 font-medium">{f.label}</th>)}
                     <th className="px-4 py-3" />

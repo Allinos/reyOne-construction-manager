@@ -1,28 +1,45 @@
 import { lazy } from 'react';
 
+// Every code-split section registers its loader so the app can fetch them
+// all in the background after the first page has shown.
+const loaders = [];
+const section = (load) => {
+  loaders.push(load);
+  return lazy(load);
+};
+let prefetched = false;
+export function prefetchModules() {
+  if (prefetched) return undefined;
+  prefetched = true;
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+  const run = () => loaders.reduce((p, load) => p.then(() => load().catch(() => {})), Promise.resolve());
+  idle(run);
+  return undefined;
+}
+
 // Each section is its own download (except the dashboard, the first page),
 // so the app opens fast and loads a module when it is first visited.
 import DashboardPage from '../modules/dashboard/DashboardPage';
-const ProjectsModule = lazy(() => import('../modules/projects/ProjectsModule'));
-const FinanceModule = lazy(() => import('../modules/finance/FinanceModule'));
-const ExpensesPage = lazy(() => import('../modules/finance/ExpensesPage'));
-const SiteExpensesPage = lazy(() => import('../modules/finance/SiteExpensesPage'));
-const MyTasksPage = lazy(() => import('../modules/projects/MyTasksPage'));
-const UsersPage = lazy(() => import('../modules/users/UsersPage'));
-const RolesPage = lazy(() => import('../modules/roles/RolesPage'));
-const SettingsModule = lazy(() => import('../modules/settings/SettingsModule'));
-const ModuleManagerPage = lazy(() => import('../modules/modulemanager/ModuleManagerPage'));
-const ActivityPage = lazy(() => import('../modules/activity/ActivityPage'));
-const DocumentsModule = lazy(() => import('../modules/documents/DocumentsModule'));
-const VendorsModule = lazy(() => import('../modules/vendors/VendorsModule'));
-const ClientsModule = lazy(() => import('../modules/clients/ClientsModule'));
-const WorkforcePage = lazy(() => import('../modules/workforce/WorkforcePage'));
-const CustomModulePage = lazy(() => import('../modules/custom_module/CustomModulePage'));
-const AttendancePage = lazy(() => import('../modules/attendance/AttendancePage'));
-const PayrollPage = lazy(() => import('../modules/payroll/PayrollPage'));
-const MaterialsPage = lazy(() => import('../modules/materials/MaterialsPage'));
-const InspectionsModule = lazy(() => import('../modules/inspections/InspectionsModule'));
-const QueriesPage = lazy(() => import('../modules/queries/QueriesPage'));
+const ProjectsModule = section(() => import('../modules/projects/ProjectsModule'));
+const FinanceModule = section(() => import('../modules/finance/FinanceModule'));
+const ExpensesPage = section(() => import('../modules/finance/ExpensesPage'));
+const SiteExpensesPage = section(() => import('../modules/finance/SiteExpensesPage'));
+const MyTasksPage = section(() => import('../modules/projects/MyTasksPage'));
+const UsersPage = section(() => import('../modules/users/UsersPage'));
+const RolesPage = section(() => import('../modules/roles/RolesPage'));
+const SettingsModule = section(() => import('../modules/settings/SettingsModule'));
+const ModuleManagerPage = section(() => import('../modules/modulemanager/ModuleManagerPage'));
+const ActivityPage = section(() => import('../modules/activity/ActivityPage'));
+const DocumentsModule = section(() => import('../modules/documents/DocumentsModule'));
+const VendorsModule = section(() => import('../modules/vendors/VendorsModule'));
+const ClientsModule = section(() => import('../modules/clients/ClientsModule'));
+const WorkforcePage = section(() => import('../modules/workforce/WorkforcePage'));
+const CustomModulePage = section(() => import('../modules/custom_module/CustomModulePage'));
+const AttendancePage = section(() => import('../modules/attendance/AttendancePage'));
+const PayrollPage = section(() => import('../modules/payroll/PayrollPage'));
+const MaterialsPage = section(() => import('../modules/materials/MaterialsPage'));
+const InspectionsModule = section(() => import('../modules/inspections/InspectionsModule'));
+const QueriesPage = section(() => import('../modules/queries/QueriesPage'));
 
 // Frontend module registry — mirrors the backend modules. `section` groups the
 // item in the sidebar; `hidden` keeps a routed module out of the nav (used for

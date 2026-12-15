@@ -77,7 +77,7 @@ function DeadlineField({ value, canEdit, onChange }) {
 }
 
 // A thin progress bar.
-function ProgressBar({ value = 0, height = 'h-2.5', color = '#cc6e02' }) {
+function ProgressBar({ value = 0, height = 'h-2.5', color = '#2f5bcb' }) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <div className={`w-full rounded-full bg-cream-200 dark:bg-slate-700 ${height}`}>
@@ -192,7 +192,7 @@ function MoneyStrip({ project, currency, showMoney }) {
     <div className={`card mb-4 grid grid-cols-1 overflow-hidden ${showMoney ? 'sm:grid-cols-2 lg:grid-cols-[1.6fr_repeat(4,1fr)]' : ''}`}>
       <div className="border-b border-slate-200 px-[18px] py-3.5 lg:border-b-0 lg:border-r dark:border-slate-700">
         <div className="flex items-center justify-between text-xs"><span className="text-slate-400">Overall progress</span><span className="text-base font-bold tabular-nums">{project.progress ?? 0}%</span></div>
-        <div className="mt-2.5"><ProgressBar value={project.progress ?? 0} height="h-2" color={(project.progress ?? 0) >= 100 ? '#15803D' : '#F2A900'} /></div>
+        <div className="mt-2.5"><ProgressBar value={project.progress ?? 0} height="h-2" color={(project.progress ?? 0) >= 100 ? '#15803D' : '#4473E3'} /></div>
         <p className="mt-1.5 text-xs text-slate-400">{project.phases.filter((p) => p.status === 'completed').length} of {project.phases.length} stages · {tasks.filter((t) => t.status === 'completed').length} of {tasks.length} tasks</p>
       </div>
       {cells.map(([label, value, tone, sub], i) => (
@@ -408,7 +408,7 @@ export default function ProjectDetailPage() {
           <Link to="/projects" className="btn-secondary mt-1 h-9 w-9 shrink-0 p-0" title="Back to projects" aria-label="Back">
             <Icon name="arrowLeft" className="h-4 w-4" />
           </Link>
-          <span className="hidden h-14 w-14 shrink-0 rounded-xl sm:block" style={{ background: `linear-gradient(135deg,${['#d9c3a0,#8a6a42', '#c9d3d8,#6e7f88', '#e3d5b8,#a0835a', '#d6e2d3,#6f8a6a', '#e8d9c4,#9b7b52', '#d8d4e6,#76709a', '#e6cfc3,#9a6650'][project.id % 7]})` }} />
+          <span className="hidden h-14 w-14 shrink-0 rounded-xl sm:block" style={{ background: `linear-gradient(135deg,${['#dbe4f3,#6d86b3', '#d7e6e4,#5f8a86', '#e3e0ef,#7a74a6', '#dde7dc,#6c8c69', '#e6e2dc,#8a7f72', '#d9e3ec,#61798f', '#ece0e3,#9a6f79'][project.id % 7]})` }} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-[22px] font-bold tracking-tight text-slate-900 dark:text-white">{project.name}</h1>

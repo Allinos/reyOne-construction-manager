@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 // Lightweight, dependency-free charts (CSS/flex/SVG based).
 
 // A shared color palette for categorical charts.
-export const CHART_COLORS = ['#F2A900', '#CC6E02', '#4A2700', '#1D4ED8', '#15803D', '#7E22CE', '#C2410C', '#9A8B78'];
+export const CHART_COLORS = ['#4473E3', '#2F5BCB', '#4A2700', '#1D4ED8', '#15803D', '#7E22CE', '#C2410C', '#7C889A'];
 
 // Animated ring chart. Pass thicknessRatio = 0.5 for a full pie, ~0.32 for a donut.
 // (The stroke is centered on radius r = (size - thickness)/2 and extends
@@ -132,7 +132,7 @@ export function BarChart({ labels = [], series = [], height = 180, formatValue =
 }
 
 // Horizontal bars for category breakdowns. items = [{ label, value }]
-export function HBars({ items = [], color = '#CC6E02', formatValue = (v) => v }) {
+export function HBars({ items = [], color = '#2F5BCB', formatValue = (v) => v }) {
   const max = Math.max(1, ...items.map((i) => Number(i.value) || 0));
   if (items.length === 0) return <p className="text-sm text-slate-400">No data.</p>;
   return (
